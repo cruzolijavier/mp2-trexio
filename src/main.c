@@ -7,7 +7,7 @@
 #include <stdlib.h>
 
 // how many integrals we read from the file at once
-#define ERI_CHUNK_SIZE 1000000
+#define ERI_CHUNK_SIZE 1000000   // ERI refers to Electron Repulsion Integrals
 
 // reads the file given as argument and prints the HF and MP2 energies
 int main(int argc, char **argv)
@@ -32,7 +32,7 @@ int main(int argc, char **argv)
   printf("Virtual MOs     : %" PRId32 "\n", sys.n_virt);
   printf("E(NN)           = %18.10f\n", sys.e_nn);
   printf("E(HF)           = %18.10f\n", e_hf);
-  printf("E(MP2) corr.    = %18.10f\n", e_mp2);
+  printf("E(MP2) corr.    = %18.10f\n", e_mp2);   // corr. means correlation energy
   printf("E(HF+MP2)       = %18.10f\n", e_hf + e_mp2);
 
   eri_free(&eri);

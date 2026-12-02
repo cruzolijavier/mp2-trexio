@@ -4,11 +4,11 @@
 #include <stdint.h>
 #include <trexio.h>
 
-// data of the molecule read from the TREXIO file (except the 2e integrals)
+// data of the molecule read from the TREXIO file (except the 2e integrals)   // TREXIO is the file format of the course, 2e means two-electron
 typedef struct {
-  double   e_nn;       // nuclear repulsion energy
+  double   e_nn;       // nuclear repulsion energy (nn means nucleus-nucleus)
   int32_t  n_occ;      // occupied orbitals (the same as the number of up electrons)
-  int32_t  mo_num;     // total number of Molecular Orbitales (occupied and virtual)
+  int32_t  mo_num;     // total number of Molecular Orbitals (occupied and virtual)
   int32_t  n_virt;     // virtual orbitals
   double  *h_core;     // <p|h|q>, mo_num x mo_num
   double  *mo_energy;  // orbital energies

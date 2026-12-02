@@ -7,7 +7,7 @@
 // opens the TREXIO file for reading
 trexio_t *system_open(const char *filename)
 {
-  trexio_exit_code rc;
+  trexio_exit_code rc;   // rc means return code
   trexio_t *file = trexio_open(filename, 'r', TREXIO_AUTO, &rc);
   if (file == NULL) {
     fprintf(stderr, "Cannot open '%s'\n", filename);
@@ -26,7 +26,7 @@ void system_close(trexio_t *file)
 mp2_system_t system_read(trexio_t *file)
 {
   mp2_system_t sys = {0};
-  int32_t n_up = 0, n_dn = 0;
+  int32_t n_up = 0, n_dn = 0;   // up and dn (down) are the two electron spins
 
   trexio_check(trexio_read_nucleus_repulsion(file, &sys.e_nn), "reading E_NN");
   trexio_check(trexio_read_electron_up_num(file, &n_up), "reading n_up");

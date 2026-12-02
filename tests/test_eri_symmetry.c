@@ -1,4 +1,4 @@
-// Tests for the 8-fold symmetry of the two-electron integrals
+// Tests for the 8-fold symmetry of the two-electron integrals   // ERI means Electron Repulsion Integrals
 
 #include "eri.h"
 
@@ -42,7 +42,7 @@ static void test_counts(void)
 }
 
 // position of (p,q,r,s) in the full test tensor
-static size_t idx4(int p, int q, int r, int s)
+static size_t idx4(int p, int q, int r, int s)   // idx4 means index with 4 indices
 {
   return (((size_t) p * N + q) * N + r) * N + s;
 }
@@ -68,7 +68,7 @@ static int quartet_less(const int32_t *x, const int32_t *y)
 static void test_rebuild(void)
 {
   // <pq|rs> = A[pair(p,r)][pair(q,s)] with A symmetric has the right symmetry
-  enum { NP = N * (N + 1) / 2 };
+  enum { NP = N * (N + 1) / 2 };   // NP means number of pairs {a,b}
   double A[NP][NP];
   srand(12345);
   for (int x = 0; x < NP; ++x) {
@@ -78,9 +78,9 @@ static void test_rebuild(void)
   }
 
   const size_t n4 = (size_t) N * N * N * N;
-  double *ref   = calloc(n4, sizeof(double));
-  double *built = calloc(n4, sizeof(double));
-  int    *hits  = calloc(n4, sizeof(int));
+  double *ref   = calloc(n4, sizeof(double));   // ref means reference tensor
+  double *built = calloc(n4, sizeof(double));   // tensor rebuilt from the stored integrals
+  int    *hits  = calloc(n4, sizeof(int));      // how many times each element was written
   if (!ref || !built || !hits) {
     fprintf(stderr, "calloc failed\n");
     exit(EXIT_FAILURE);
@@ -98,7 +98,7 @@ static void test_rebuild(void)
     for (int q = 0; q < N; ++q)
       for (int r = 0; r < N; ++r)
         for (int s = 0; s < N; ++s) {
-          const int np = eri_unique_permutations(p, q, r, s, perm);
+          const int np = eri_unique_permutations(p, q, r, s, perm);   // np means number of permutations
 
           // only the smallest quartet of each class is "stored"
           int smallest = 1;
