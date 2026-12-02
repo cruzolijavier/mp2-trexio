@@ -28,6 +28,7 @@ n_pass=0
 n_fail=0
 junit_cases=""
 declare -A outputs   # run the program only once per file
+declare -A codes     # exit code of each run
 
 while read -r name file quantity reference tolerance; do
   # skip comments and empty lines
@@ -36,30 +37,34 @@ while read -r name file quantity reference tolerance; do
   test_name="${name}_${quantity}"
 
   if [ -z "${outputs[$file]+x}" ]; then
-    if ! outputs[$file]="$("$PROGRAM" "$ROOT_DIR/$file" 2>&1)"; then
-      outputs[$file]="CRASH: ${outputs[$file]}"
-    fi
+    outputs[$file]="$("$PROGRAM" "$ROOT_DIR/$file" 2>&1)"
+    codes[$file]=$?
   fi
   out="${outputs[$file]}"
 
   label="$(label_of "$quantity")"
   value="$(printf '%s\n' "$out" | grep -F "$label" | head -n 1 | awk -F'=' '{gsub(/ /,"",$2); print $2}')"
 
-  if [ -z "$value" ]; then
+  if [ "${codes[$file]}" -ne 0 ]; then
+    status="FAIL"
+    message="program exited with code ${codes[$file]}"
+  elif [ -z "$value" ]; then
     status="FAIL"
     message="could not find '$label' in the output"
   else
-    diff="$(awk -v a="$value" -v b="$reference" 'BEGIN { d = a - b; if (d < 0) d = -d; printf "%.3e", d }')"
-    ok="$(awk -v d="$diff" -v t="$tolerance" 'BEGIN { print (d <= t) ? 1 : 0 }')"
-    if [ "$ok" = "1" ]; then
+    # awk exits with 0 only if value is a real number inside the tolerance
+    if awk -v a="$value" -v b="$reference" -v t="$tolerance" 'BEGIN {
+         if (a !~ /^[-+]?[0-9]*\.?[0-9]+([eE][-+]?[0-9]+)?$/) exit 1
+         d = a - b; if (d < 0) d = -d
+         exit !(d <= t + 0) }'; then
       status="PASS"
     else
       status="FAIL"
     fi
-    message="computed=$value reference=$reference |diff|=$diff tol=$tolerance"
+    message="computed=$value reference=$reference tol=$tolerance"
   fi
 
-  printf '%-5s %-14s %s\n' "$status" "$test_name" "$message"
+  printf '%-5s %-16s %s\n' "$status" "$test_name" "$message"
 
   if [ "$status" = "PASS" ]; then
     n_pass=$((n_pass + 1))
@@ -69,6 +74,27 @@ while read -r name file quantity reference tolerance; do
     junit_cases+="    <testcase classname=\"regression.${name}\" name=\"${test_name}\"><failure message=\"${message}\"/></testcase>"$'\n'
   fi
 done < "$REFERENCE"
+
+# the program has to fail (exit code != 0) with bad arguments
+error_names=("no_argument" "two_arguments" "missing_file")
+error_args=("" "data/h2o.h5 extra" "data/does_not_exist.h5")
+for k in 0 1 2; do
+  test_name="${error_names[$k]}"
+  args="${error_args[$k]}"
+  if (cd "$ROOT_DIR" && "$PROGRAM" $args >/dev/null 2>&1); then
+    status="FAIL"; message="should fail with arguments '$args'"
+  else
+    status="PASS"; message="fails as expected with arguments '$args'"
+  fi
+  printf '%-5s %-16s %s\n' "$status" "$test_name" "$message"
+  if [ "$status" = "PASS" ]; then
+    n_pass=$((n_pass + 1))
+    junit_cases+="    <testcase classname=\"regression.errors\" name=\"${test_name}\"/>"$'\n'
+  else
+    n_fail=$((n_fail + 1))
+    junit_cases+="    <testcase classname=\"regression.errors\" name=\"${test_name}\"><failure message=\"${message}\"/></testcase>"$'\n'
+  fi
+done
 
 echo "----------------------------------------------------------------"
 echo "Regression tests: $n_pass passed, $n_fail failed"

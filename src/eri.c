@@ -1,6 +1,7 @@
 #include "eri.h"
 #include "utils.h"
 
+#include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -101,6 +102,12 @@ eri_blocks_t eri_read_blocks(trexio_t *file, int32_t n_occ, int32_t mo_num,
     // the file only has one permutation of each integral, so we rebuild the rest
     for (int64_t n = 0; n < buffer_size; ++n) {
       const int32_t *ix = &index[4 * n];
+      for (int k = 0; k < 4; ++k) {
+        if (ix[k] < 0 || ix[k] >= mo_num) {
+          fprintf(stderr, "Error: integral index %d out of range\n", ix[k]);
+          exit(EXIT_FAILURE);
+        }
+      }
       int32_t perm[8][4];
       const int np = eri_unique_permutations(ix[0], ix[1], ix[2], ix[3], perm);
       for (int p = 0; p < np; ++p) {
@@ -116,8 +123,8 @@ eri_blocks_t eri_read_blocks(trexio_t *file, int32_t n_occ, int32_t mo_num,
   }
 
   if (offset != n_integrals) {
-    fprintf(stderr, "Error: read %ld integrals, expected %ld\n",
-            (long) offset, (long) n_integrals);
+    fprintf(stderr, "Error: read %" PRId64 " integrals, expected %" PRId64 "\n",
+            offset, n_integrals);
     exit(EXIT_FAILURE);
   }
 

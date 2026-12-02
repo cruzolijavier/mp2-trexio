@@ -2,6 +2,7 @@
 #include "eri.h"
 #include "system.h"
 
+#include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -25,9 +26,9 @@ int main(int argc, char **argv)
   const double e_mp2 = mp2_energy(&sys, &eri);
 
   printf("File            : %s\n", argv[1]);
-  printf("Number of MOs   : %d\n", sys.mo_num);
-  printf("Occupied MOs    : %d\n", sys.n_occ);
-  printf("Virtual MOs     : %d\n", sys.n_virt);
+  printf("Number of MOs   : %" PRId32 "\n", sys.mo_num);
+  printf("Occupied MOs    : %" PRId32 "\n", sys.n_occ);
+  printf("Virtual MOs     : %" PRId32 "\n", sys.n_virt);
   printf("E(NN)           = %18.10f\n", sys.e_nn);
   printf("E(HF)           = %18.10f\n", e_hf);
   printf("E(MP2) corr.    = %18.10f\n", e_mp2);

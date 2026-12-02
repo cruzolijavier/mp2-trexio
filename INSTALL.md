@@ -48,8 +48,17 @@ make && make install
 
 ```bash
 make                                  # TREXIO in /usr/local
-make TREXIO_PREFIX=$HOME/.local       # TREXIO installed elsewhere
 ```
+
+If TREXIO is installed somewhere else, set the prefix once so that all the
+`make` targets (including the tests) use it:
+
+```bash
+export TREXIO_PREFIX=$HOME/.local
+make
+```
+
+After changing the prefix, run `make clean` before building again.
 
 The executable is created as `bin/mp2`. The path of the TREXIO library is
 embedded in the executable (`-Wl,-rpath`), so `LD_LIBRARY_PATH` does not

@@ -10,6 +10,7 @@ executors:
     environment:
       TREXIO_VERSION: "2.6.1"
       TREXIO_PREFIX: /home/circleci/trexio
+      CFLAGS: "-O2 -g -Werror"
 
 commands:
   install-dependencies:
@@ -29,6 +30,7 @@ commands:
               echo "TREXIO restored from cache"
               exit 0
             fi
+            unset CFLAGS   # -Werror is only for our code
             cd /tmp
             curl -sSL -o trexio.tar.gz \
               "https://github.com/TREX-CoE/trexio/releases/download/v${TREXIO_VERSION}/trexio-${TREXIO_VERSION}.tar.gz"
@@ -50,15 +52,15 @@ jobs:
       - install-dependencies
       - run:
           name: Compile
-          command: make TREXIO_PREFIX="$TREXIO_PREFIX" CFLAGS="-O2 -g -Werror"
+          command: make
       - run:
           name: Unit tests
-          command: make TREXIO_PREFIX="$TREXIO_PREFIX" unit-test
+          command: make unit-test
       - run:
           name: Energies of the 6 molecules
           command: |
             mkdir -p test-results
-            JUNIT_DIR=test-results make TREXIO_PREFIX="$TREXIO_PREFIX" regression-test
+            JUNIT_DIR=test-results make regression-test
       - run:
           name: Save outputs
           when: always
@@ -80,7 +82,7 @@ jobs:
       - install-dependencies
       - run:
           name: Valgrind
-          command: make TREXIO_PREFIX="$TREXIO_PREFIX" memcheck
+          command: make memcheck
 
 workflows:
   build-test:

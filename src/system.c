@@ -36,6 +36,11 @@ mp2_system_t system_read(trexio_t *file)
     exit(EXIT_FAILURE);
   }
 
+  if (n_up <= 0 || n_up > sys.mo_num) {
+    fprintf(stderr, "Error: n_up=%d does not fit in mo_num=%d\n", n_up, sys.mo_num);
+    exit(EXIT_FAILURE);
+  }
+
   sys.n_occ  = n_up;
   sys.n_virt = sys.mo_num - sys.n_occ;
 
@@ -46,6 +51,16 @@ mp2_system_t system_read(trexio_t *file)
   trexio_check(trexio_read_mo_1e_int_core_hamiltonian(file, sys.h_core),
                "reading h_core");
   trexio_check(trexio_read_mo_energy(file, sys.mo_energy), "reading mo_energy");
+
+  // MP2 assumes the occupied orbitals are the lowest ones
+  for (int32_t i = 0; i < sys.n_occ; ++i) {
+    for (int32_t a = sys.n_occ; a < sys.mo_num; ++a) {
+      if (sys.mo_energy[i] >= sys.mo_energy[a]) {
+        fprintf(stderr, "Error: occupied MO %d is not below virtual MO %d\n", i, a);
+        exit(EXIT_FAILURE);
+      }
+    }
+  }
 
   return sys;
 }

@@ -87,10 +87,18 @@ the $V$ block holds about 123 000 values (≈ 1 MB) instead of 5.3 million.
 
 * `tests/test_eri_symmetry.c` builds a synthetic tensor with the correct
   symmetry, keeps one representative per class, expands it again and
-  checks that every element is recovered **exactly once** and with the
-  right value; it also checks the size of the special classes above.
-* `tests/run_tests.sh` compares $E_{NN}$, $E_\text{HF}$, $E_\text{MP2}$
-  and $E_\text{HF}+E_\text{MP2}$ with the reference values of the
-  homework for the 6 molecules. The table of `data/README.org`
-  truncates the values, so the tolerance is one unit of the last digit
-  given.
+  checks that every element is recovered exactly once and with the right
+  value; it also checks the size of the special classes above.
+* `tests/test_energy.c` checks `hf_energy` and `mp2_energy` on a system with
+  one occupied and one virtual orbital (values computed by hand), and that
+  reading the integrals in pieces of 1, 7 or 1000 values gives exactly the
+  same J, K and V blocks.
+* `tests/run_tests.sh` compares $E_{NN}$, $E_\text{HF}$ and $E_\text{MP2}$
+  with the values of the statement for water, and $E_\text{HF}$ and
+  $E_\text{HF}+E_\text{MP2}$ with `data/README.org` for the 6 molecules.
+  That table rounds some values and truncates others, so the tolerance is
+  one unit of the last digit given. It also checks that wrong arguments or
+  a missing file make the program stop with an error.
+* Before computing anything, the program checks that the occupied orbitals
+  are below the virtual ones (all MP2 denominators negative) and that the
+  integral indices read from the file are inside `[0, mo_num)`.
