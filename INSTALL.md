@@ -7,7 +7,11 @@
 * [TREXIO](https://github.com/TREX-CoE/trexio) 2.6.1, which needs `gfortran`
   and `pkg-config` to be configured
 * `git` and `wget`, to download the code
+* `bash` 4 or newer, for `make test` (`tests/run_tests.sh`)
 * *(optional)* `valgrind` for `make memcheck`
+* *(optional)* `python3` with `h5py` and `numpy`, only to regenerate the
+  test files (`tests/make_broken_files.py`) or the numpy references
+  (`tests/reference_numpy.py`)
 
 ### System packages
 
@@ -21,7 +25,17 @@ sudo apt install build-essential git wget libhdf5-dev gfortran pkg-config valgri
 macOS:
 
 ```bash
-brew install hdf5 gcc
+xcode-select --install            # compiler and make
+brew install hdf5 gcc bash wget   # gcc gives gfortran; bash>=4 for the tests
+```
+
+macOS comes with bash 3.2, which `tests/run_tests.sh` does not accept: the
+`bash` from Homebrew is found first in the `PATH`. `valgrind` does not exist
+on Apple Silicon; check the memory with AddressSanitizer instead:
+
+```bash
+make clean
+make CFLAGS="-g -fsanitize=address" LDFLAGS=-fsanitize=address test
 ```
 
 > `gfortran` is needed only because the `configure` script of TREXIO checks
@@ -49,7 +63,12 @@ make && make install
 
 ## 2. Compilation
 
+Go back to the folder where you downloaded TREXIO and get this repository:
+
 ```bash
+cd ..                                 # leave trexio-2.6.1/
+git clone https://github.com/cruzolijavier/mp2-trexio.git
+cd mp2-trexio
 make                                  # TREXIO in /usr/local
 ```
 
@@ -63,7 +82,13 @@ export TREXIO_PREFIX=$HOME/.local
 make
 ```
 
-After changing the prefix, run `make clean` before building again.
+After changing the prefix, the compiler or the compiler flags, run
+`make clean` before building again.
+
+Other compiler flags can be given on the command line, e.g.
+`make CFLAGS="-O3 -march=native"` (tested: same energies). Do **not** use
+`-Ofast`: it implies `-ffinite-math-only`, which removes the NaN checks of
+the program (see `doc/theory.md`, section 6).
 
 The executable is created as `bin/mp2`. The path of the TREXIO library is
 embedded in the executable (`-Wl,-rpath`), so `LD_LIBRARY_PATH` does not
@@ -87,7 +112,7 @@ Hamiltonian and the MO two-electron integrals of a closed-shell system.
 
 ```bash
 make test        # unit tests + regression tests on the 6 molecules of data/
-make memcheck    # valgrind on the water molecule
+make memcheck    # valgrind on the water molecule and on the unit tests
 ```
 
 `make test` returns a non-zero exit code if any test fails.

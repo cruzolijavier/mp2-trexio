@@ -45,7 +45,7 @@ static void test_counts(void)
 // position of (p,q,r,s) in the full test tensor
 static size_t idx4(int p, int q, int r, int s)   // idx4 means index with 4 indices
 {
-  return (((size_t) p * N + q) * N + r) * N + s;
+  return (((size_t) p * N + (size_t) q) * N + (size_t) r) * N + (size_t) s;
 }
 
 // number of the pair {a,b} without order

@@ -19,10 +19,11 @@ commands:
           name: Install HDF5
           command: |
             sudo apt-get update -q
-            sudo apt-get install -y -q libhdf5-dev gfortran pkg-config valgrind
+            sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q libhdf5-dev gfortran pkg-config valgrind
       - restore_cache:
           keys:
-            - trexio-{{ arch }}-cimg-base-2024.02-v2.6.1
+            # the key changes with this file, so a new image or TREXIO version rebuilds it
+            - trexio-v1-{{ arch }}-{{ checksum ".circleci/config.yml" }}
       - run:
           name: Install TREXIO
           command: |
@@ -37,10 +38,10 @@ commands:
             tar -zxf trexio.tar.gz
             cd "trexio-${TREXIO_VERSION}"
             ./configure --prefix="$TREXIO_PREFIX"
-            make -j"$(nproc)"
+            make -j2   # the medium resource class has 2 vCPUs
             make install
       - save_cache:
-          key: trexio-{{ arch }}-cimg-base-2024.02-v2.6.1
+          key: trexio-v1-{{ arch }}-{{ checksum ".circleci/config.yml" }}
           paths:
             - /home/circleci/trexio
 

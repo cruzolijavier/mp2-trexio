@@ -44,7 +44,7 @@ make                       # builds bin/mp2
 
 # 5. check everything
 make test
-make memcheck              # optional: valgrind on the water molecule
+make memcheck              # optional: valgrind
 ```
 
 To use another molecule, give the path of its TREXIO file:
@@ -61,6 +61,7 @@ File            : data/h2o.h5
 Number of MOs   : 24
 Occupied MOs    : 5
 Virtual MOs     : 19
+max|F_pp - e_p| : 3.6e-13
 E(NN)           =       9.1949655588
 E(HF)           =     -76.0267987082
 E(MP2) corr.    =      -0.2039599741
@@ -80,21 +81,42 @@ E(HF+MP2)       =     -76.2307586823
 
 The `.h5` files and the reference values come from the course
 (`data/README.org`; its "E(MP2)" column is the total energy E(HF)+E(MP2)).
+The tests also compare E(HF) and E(MP2) of every molecule to 1e-9 with an
+independent numpy implementation (`tests/reference_numpy.py`).
+
+`max|F_pp - e_p|` checks that the orbitals are the canonical HF orbitals
+assumed by the MP2 formula (see [doc/theory.md](doc/theory.md), section 7);
+the program stops with an error if it is larger than 1e-6.
 
 ## Directory structure
 
 ```
+AUTHORS, LICENSE       author and license (MIT)
+README.md, INSTALL.md  this file and the installation instructions
+Makefile               build (bin/, build/), tests and valgrind targets
 .circleci/config.yml   CircleCI: build, tests and valgrind on every push
-data/                  TREXIO files and reference energies
-doc/theory.md          notes on the integrals and how the code uses them
-src/main.c             reads the file name and prints the energies
+data/                  TREXIO files and reference energies (from the course)
+doc/theory.md          notes on the integrals, the checks and the performance
+src/main.c             reads the file name, runs the checks, prints the energies
 src/system.c/.h        reads E_NN, number of electrons, h_core, MO energies
 src/eri.c/.h           reads the two-electron integrals (8-fold symmetry)
-src/energy.c/.h        HF and MP2 formulas
+src/energy.c/.h        HF and MP2 formulas, Fock diagonal check
 src/utils.c/.h         allocation and TREXIO error checks
-tests/                 unit tests, comparison with the reference energies,
-                       and broken input files for the error tests
+tests/test_*.c         unit tests (make unit-test)
+tests/run_tests.sh     energies vs tests/reference.dat, and error cases
+tests/reference_numpy.py   independent numpy calculation of the references
+tests/make_broken_files.py regenerates the broken files tests/h2o_*.h5
 ```
+
+`bin/` and `build/` are created by `make` and removed by `make clean`.
+
+The files in `data/` are provided by the course (A. Scemama) and are not
+covered by the MIT license of the code.
+
+Errors (bad file, inconsistent data, failed allocation) print a message on
+stderr and stop the program with `exit(EXIT_FAILURE)`, as in the course
+examples: for a short command-line program the operating system releases
+the memory and the file, so there is no cleanup code on the error paths.
 
 The two-electron integrals are not stored as a full `mo_num^4` array: while
 reading the file, only `<ij|ij>`, `<ij|ji>` and `<ij|ab>` (i,j occupied, a,b
@@ -106,17 +128,20 @@ virtual) are kept, which is all the two formulas need. More details in
 `make test` runs:
 
 * `tests/test_eri_symmetry.c`: checks the 8 permutations of `<ij|kl>`.
-* `tests/test_energy.c`: HF and MP2 on small systems done by hand (one of
-  them with two virtual orbitals, so that `<ij|ab>` and `<ij|ba>` differ), the
-  check that every virtual MO is above every occupied MO (otherwise some MP2
-  denominator would be zero or positive), and the same integrals whatever
-  the size of the pieces read from the file.
+* `tests/test_energy.c`: HF, MP2 and the Fock check on small systems done by
+  hand (one with two occupied and two virtual orbitals, so that `<ij|ab>` and
+  `<ij|ba>` differ), the check that every virtual MO is above every occupied
+  MO (otherwise some MP2 denominator would be zero or positive), and the same
+  integrals whatever the size of the pieces read from the file. It uses
+  `data/`, so it is run from the root of the repository (as `make` does).
 * `tests/run_tests.sh`: energies of the 6 molecules compared with
-  `tests/reference.dat`, and wrong inputs that must stop the program with
-  exit code 1: bad arguments, a missing file, and copies of the water file
+  `tests/reference.dat` (statement, `data/README.org` and numpy values), and
+  wrong inputs that must stop the program with exit code 1 and the expected
+  error message: bad arguments, a missing file, and copies of the water file
   broken on purpose (`tests/h2o_*.h5`: HOMO and LUMO swapped, open shell,
-  integral index out of range, NaN in an orbital energy or in `h_core`, and
-  fewer integral indices than values).
+  integral index out of range, NaN in an orbital energy or in `h_core`,
+  fewer integral indices than values, non-canonical orbital energies).
+  They are made by `python3 tests/make_broken_files.py` (needs `h5py`).
 
 CircleCI runs the same tests on every push; the results of `run_tests.sh`
 appear in the Tests tab.

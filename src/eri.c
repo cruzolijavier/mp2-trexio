@@ -47,19 +47,19 @@ static void store_integral(eri_blocks_t *b, int32_t p, int32_t q,   // b means t
 {
   const int32_t no = b->n_occ;   // no means number of occupied orbitals
 
-  // all the blocks start with two occupied orbitals
-  if (p >= no || q >= no) {
+  // all the blocks have an occupied orbital in the second position
+  if (q >= no) {
     return;
   }
 
   // two separate ifs: when p == q, <pp|pp> is both J and K
   if (r == p && s == q) {
-    b->J[idx_oo(no, p, q)] = value;
+    b->J[idx_jk(no, p, q)] = value;
   }
   if (r == q && s == p) {
-    b->K[idx_oo(no, p, q)] = value;
+    b->K[idx_jk(no, p, q)] = value;
   }
-  if (r >= no && s >= no) {
+  if (p < no && r >= no && s >= no) {
     b->V[idx_oovv(no, b->n_virt, p, q, r - no, s - no)] = value;
   }
 }
@@ -68,15 +68,24 @@ static void store_integral(eri_blocks_t *b, int32_t p, int32_t q,   // b means t
 eri_blocks_t eri_read_blocks(trexio_t *file, int32_t n_occ, int32_t mo_num,
                              int64_t chunk_size)
 {
+  if (n_occ <= 0 || n_occ > mo_num) {
+    fprintf(stderr, "Error: n_occ=%" PRId32 " does not fit in mo_num=%" PRId32 "\n",
+            n_occ, mo_num);
+    exit(EXIT_FAILURE);
+  }
+
   eri_blocks_t b = {0};
   b.n_occ  = n_occ;
   b.n_virt = mo_num - n_occ;
 
-  const size_t no = (size_t) b.n_occ;
-  const size_t nv = (size_t) b.n_virt;   // nv means number of virtual orbitals
-  b.J = xcalloc(no * no,           sizeof(double), "J");
-  b.K = xcalloc(no * no,           sizeof(double), "K");
-  b.V = xcalloc(no * no * nv * nv, sizeof(double), "V");
+  const size_t nmo = (size_t) mo_num;
+  const size_t no  = (size_t) b.n_occ;
+  const size_t nv  = (size_t) b.n_virt;   // nv means number of virtual orbitals
+  b.J = xcalloc(nmo * no, sizeof(double), "J");
+  b.K = xcalloc(nmo * no, sizeof(double), "K");
+  // no*no*nv*nv can overflow size_t for very large systems: check it first
+  b.V = xcalloc(checked_mul(checked_mul(no * no, nv, "V"), nv, "V"),
+                sizeof(double), "V");
 
   int64_t n_integrals = 0;
   trexio_check(trexio_read_mo_2e_int_eri_size(file, &n_integrals),
@@ -109,7 +118,9 @@ eri_blocks_t eri_read_blocks(trexio_t *file, int32_t n_occ, int32_t mo_num,
       const int32_t *ix = &index[4 * n];
       for (int k = 0; k < 4; ++k) {
         if (ix[k] < 0 || ix[k] >= mo_num) {
-          fprintf(stderr, "Error: integral index %d out of range\n", ix[k]);
+          fprintf(stderr, "Error: index %" PRId32 " of integral %" PRId64
+                  " is out of range (mo_num=%" PRId32 ")\n",
+                  ix[k], offset + n, mo_num);
           exit(EXIT_FAILURE);
         }
       }
@@ -119,10 +130,15 @@ eri_blocks_t eri_read_blocks(trexio_t *file, int32_t n_occ, int32_t mo_num,
         continue;
       }
 
-      int32_t perm[8][4];
-      // np means number of permutations
-      const int np = eri_unique_permutations(ix[0], ix[1], ix[2], ix[3], perm);
-      for (int p = 0; p < np; ++p) {
+      // the 8 ways of writing <ij|kl>; when some indices are equal, some of
+      // them are the same element, which is simply written twice with the same
+      // value (cheaper than removing the repeated ones, see doc/theory.md)
+      const int32_t i = ix[0], j = ix[1], k = ix[2], l = ix[3];
+      const int32_t perm[8][4] = {
+        {i, j, k, l}, {i, l, k, j}, {k, l, i, j}, {k, j, i, l},
+        {j, i, l, k}, {l, i, j, k}, {l, k, j, i}, {j, k, l, i}
+      };
+      for (int p = 0; p < 8; ++p) {
         store_integral(&b, perm[p][0], perm[p][1], perm[p][2], perm[p][3],
                        value[n]);
       }
@@ -144,9 +160,9 @@ eri_blocks_t eri_read_blocks(trexio_t *file, int32_t n_occ, int32_t mo_num,
   // <ii|ii> is the repulsion of an orbital with itself, always > 0;
   // if it is not, the integrals of the file are not consistent
   for (int32_t i = 0; i < n_occ; ++i) {
-    if (!(b.J[idx_oo(n_occ, i, i)] > 0.0)) {
-      fprintf(stderr, "Error: <%d%d|%d%d> is not positive, the integrals are not consistent\n",
-              i, i, i, i);
+    if (!(b.J[idx_jk(n_occ, i, i)] > 0.0)) {
+      fprintf(stderr, "Error: <%" PRId32 " %" PRId32 "|%" PRId32 " %" PRId32
+              "> is not positive, the integrals are not consistent\n", i, i, i, i);
       exit(EXIT_FAILURE);
     }
   }

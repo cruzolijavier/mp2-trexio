@@ -1,6 +1,7 @@
 #include "system.h"
 #include "utils.h"
 
+#include <inttypes.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -10,10 +11,11 @@ trexio_t *system_open(const char *filename)
 {
   trexio_exit_code rc;   // rc means return code
   trexio_t *file = trexio_open(filename, 'r', TREXIO_AUTO, &rc);
-  if (file == NULL) {
-    fprintf(stderr, "Cannot open '%s'\n", filename);
+  if (file == NULL || rc != TREXIO_SUCCESS) {
+    fprintf(stderr, "Error: cannot open '%s' (%s)\n", filename,
+            trexio_string_of_error(rc));
+    exit(EXIT_FAILURE);
   }
-  trexio_check(rc, "opening the file");
   return file;
 }
 
@@ -36,13 +38,15 @@ mp2_system_t system_read(trexio_t *file)
 
   // the formulas only work for closed shell
   if (n_up != n_dn) {
-    fprintf(stderr, "Error: open-shell system (n_up=%d, n_dn=%d)\n", n_up, n_dn);
+    fprintf(stderr, "Error: open-shell system (n_up=%" PRId32 ", n_dn=%" PRId32 ")\n",
+            n_up, n_dn);
     exit(EXIT_FAILURE);
   }
 
   // Checks that the number of occupied orbitals is valid
   if (n_up <= 0 || n_up > sys.mo_num) {
-    fprintf(stderr, "Error: n_up=%d does not fit in mo_num=%d\n", n_up, sys.mo_num);
+    fprintf(stderr, "Error: n_up=%" PRId32 " does not fit in mo_num=%" PRId32 "\n",
+            n_up, sys.mo_num);
     exit(EXIT_FAILURE);
   }
 
@@ -57,9 +61,15 @@ mp2_system_t system_read(trexio_t *file)
                "reading h_core");
   trexio_check(trexio_read_mo_energy(file, sys.mo_energy), "reading mo_energy");
 
+  for (int32_t p = 0; p < sys.mo_num; ++p) {
+    if (!isfinite(sys.mo_energy[p])) {
+      fprintf(stderr, "Error: the energy of MO %" PRId32 " is not a finite number\n", p);
+      exit(EXIT_FAILURE);
+    }
+  }
   if (!system_orbitals_ordered(&sys)) {
-    fprintf(stderr, "Error: the MO energies are not valid: NaN, or some virtual MO\n"
-                    "is not above all the occupied MOs (MP2 denominators would not be < 0)\n");
+    fprintf(stderr, "Error: some virtual MO is not above all the occupied MOs\n"
+                    "(the MP2 denominators would not all be negative)\n");
     exit(EXIT_FAILURE);
   }
 
@@ -69,6 +79,10 @@ mp2_system_t system_read(trexio_t *file)
 // returns 1 if all virtual MOs are above all occupied MOs (MP2 denominators < 0)
 int system_orbitals_ordered(const mp2_system_t *sys)
 {
+  if (sys->n_occ <= 0 || sys->n_occ > sys->mo_num) {
+    return 0;
+  }
+
   // a NaN or infinite energy would make all the comparisons below false
   for (int32_t p = 0; p < sys->mo_num; ++p) {
     if (!isfinite(sys->mo_energy[p])) return 0;

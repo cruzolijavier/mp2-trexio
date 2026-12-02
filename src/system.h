@@ -18,6 +18,7 @@ typedef struct {
 trexio_t *system_open(const char *filename);    // opens and closes the TREXIO file
 void system_close(trexio_t *file);
 
+// allocates h_core and mo_energy; release them with system_free
 mp2_system_t system_read(trexio_t *file);
 
 // 1 if every virtual MO is above every occupied MO, so that all the MP2

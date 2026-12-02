@@ -1,6 +1,6 @@
 # make           -> builds bin/mp2
 # make test      -> unit tests + the 6 molecules
-# make memcheck  -> valgrind on water
+# make memcheck  -> valgrind on water and on the unit tests
 # if TREXIO is not in /usr/local: export TREXIO_PREFIX=/path/to/trexio
 # (run make clean after changing it)
 
@@ -8,12 +8,12 @@ TREXIO_PREFIX ?= /usr/local
 
 CFLAGS  ?= -O2 -g
 # always on, even if CFLAGS is given in the command line
-WARNINGS := -std=c99 -Wall -Wextra -pedantic
-# TREXIO flags kept apart, so that CPPFLAGS/LDFLAGS given in the command line do not remove them
-TREXIO_INC := -I$(TREXIO_PREFIX)/include
-TREXIO_LIB := -L$(TREXIO_PREFIX)/lib -Wl,-rpath,$(TREXIO_PREFIX)/lib
-CPPFLAGS += -Isrc
-LDLIBS   += -ltrexio
+WARNINGS := -std=c99 -Wall -Wextra -pedantic -Wshadow -Wconversion
+# flags we always need are kept apart, so that CPPFLAGS/LDFLAGS/LDLIBS given
+# in the command line (e.g. make CPPFLAGS=-DNDEBUG) do not remove them
+TREXIO_INC    := -Isrc -I$(TREXIO_PREFIX)/include
+TREXIO_LIB    := -L$(TREXIO_PREFIX)/lib -Wl,-rpath,$(TREXIO_PREFIX)/lib
+TREXIO_LDLIBS := -ltrexio
 
 BUILD_DIR := build
 BIN_DIR   := bin
@@ -30,7 +30,7 @@ UNIT_TESTS  := $(BIN_DIR)/test_eri_symmetry $(BIN_DIR)/test_energy
 all: $(PROGRAM)
 
 $(PROGRAM): $(LIB_OBJ) $(MAIN_OBJ) | $(BIN_DIR)
-	$(CC) $(LDFLAGS) $(TREXIO_LIB) $^ $(LDLIBS) -o $@
+	$(CC) $(LDFLAGS) $(TREXIO_LIB) $^ $(TREXIO_LDLIBS) $(LDLIBS) -o $@
 
 # -MMD -MP: the compiler writes build/*.d with the headers each .c uses
 $(BUILD_DIR)/%.o: src/%.c | $(BUILD_DIR)
@@ -41,11 +41,11 @@ $(BUILD_DIR)/%.o: src/%.c | $(BUILD_DIR)
 $(BIN_DIR)/test_eri_symmetry: tests/test_eri_symmetry.c $(wildcard src/*.h) \
                               $(BUILD_DIR)/eri.o $(BUILD_DIR)/utils.o | $(BIN_DIR)
 	$(CC) $(TREXIO_INC) $(CPPFLAGS) $(WARNINGS) $(CFLAGS) $(LDFLAGS) $(TREXIO_LIB) \
-	      $(filter %.c %.o,$^) $(LDLIBS) -lm -o $@
+	      $(filter %.c %.o,$^) $(TREXIO_LDLIBS) $(LDLIBS) -lm -o $@
 
 $(BIN_DIR)/test_energy: tests/test_energy.c $(wildcard src/*.h) $(LIB_OBJ) | $(BIN_DIR)
 	$(CC) $(TREXIO_INC) $(CPPFLAGS) $(WARNINGS) $(CFLAGS) $(LDFLAGS) $(TREXIO_LIB) \
-	      $(filter %.c %.o,$^) $(LDLIBS) -lm -o $@
+	      $(filter %.c %.o,$^) $(TREXIO_LDLIBS) $(LDLIBS) -lm -o $@
 
 $(BUILD_DIR) $(BIN_DIR):
 	mkdir -p $@
@@ -59,8 +59,9 @@ unit-test: $(UNIT_TESTS)
 regression-test: $(PROGRAM)
 	bash ./tests/run_tests.sh ./$(PROGRAM)
 
-memcheck: $(PROGRAM)
-	valgrind --leak-check=full --error-exitcode=1 ./$(PROGRAM) data/h2o.h5
+memcheck: $(PROGRAM) $(BIN_DIR)/test_energy
+	valgrind --leak-check=full --errors-for-leak-kinds=definite --error-exitcode=1 ./$(PROGRAM) data/h2o.h5
+	valgrind --leak-check=full --errors-for-leak-kinds=definite --error-exitcode=1 ./$(BIN_DIR)/test_energy
 
 clean:
-	rm -rf $(BUILD_DIR) $(BIN_DIR) test-results
+	rm -rf $(BUILD_DIR) $(BIN_DIR) test-results outputs
