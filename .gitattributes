@@ -1,0 +1,4 @@
+# Keep LF line endings for sources and scripts (the repo is edited on Windows)
+* text=auto eol=lf
+*.sh text eol=lf
+*.h5 binary
