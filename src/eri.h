@@ -33,11 +33,12 @@ static inline size_t idx_oovv(int32_t n_occ, int32_t n_virt,
 }
 
 // writes the different index permutations of <ij|kl> in perm and returns
-// how many unique permutations there are (1, 2, 4 or 8)
+// how many unique permutations there are (1, 2, 4 or 8); perm[0] is always <ij|kl>
 int eri_unique_permutations(int32_t i, int32_t j, int32_t k, int32_t l,
                             int32_t perm[8][4]);
 
 // reads all the integrals of the file and fills J, K and V
+// (chunk_size <= 0 means read everything at once)
 eri_blocks_t eri_read_blocks(trexio_t *file, int32_t n_occ, int32_t mo_num,
                              int64_t chunk_size);
 

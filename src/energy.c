@@ -20,6 +20,7 @@ double hf_energy(const mp2_system_t *sys, const eri_blocks_t *eri)
     }
   }
 
+  // factor 2: each occupied orbital has two electrons (up and down)
   return sys->e_nn + 2.0 * one_e + two_e;
 }
 

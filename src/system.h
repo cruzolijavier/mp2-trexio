@@ -12,7 +12,7 @@ typedef struct {
   int32_t  mo_num;     // total number of Molecular Orbitals (occupied and virtual)
   int32_t  n_virt;     // virtual orbitals
   double  *h_core;     // <p|h|q>, mo_num x mo_num
-  double  *mo_energy;  // orbital energies
+  double  *mo_energy;  // orbital energies (MOs 0 to n_occ-1 are the occupied ones)
 } mp2_system_t;
 
 trexio_t *system_open(const char *filename);    // opens and closes the TREXIO file

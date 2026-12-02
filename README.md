@@ -6,13 +6,53 @@ Homework of the TCCM course (A. Scemama). The program reads the integrals
 of a closed-shell molecule from a TREXIO file and computes the Hartree-Fock
 energy and the MP2 correlation energy (Eqs. 1 and 2 of the statement).
 
+## How to run the code
+
+### What you need
+
+* Linux or macOS (on Windows, use WSL with Ubuntu)
+* `gcc` (or another C99 compiler) and `make`
+* `git`, to download the repository
+* HDF5 development files (`libhdf5-dev` on Ubuntu, `hdf5` with Homebrew)
+* TREXIO 2.6.1, the library that reads the `.h5` files
+  (its `configure` script also asks for `gfortran`)
+* *(optional)* `valgrind`, for `make memcheck`
+
+### Steps (Ubuntu / WSL)
+
+Run these commands in a terminal, from the folder where you want to keep the
+code (for example your home folder). The folders `trexio-2.6.1/` and
+`mp2-trexio/` are created there, next to each other.
+
 ```bash
-make
+# 1. dependencies
+sudo apt update
+sudo apt install build-essential git wget libhdf5-dev gfortran pkg-config valgrind
+
+# 2. TREXIO 2.6.1 (installed in /usr/local; takes a few minutes)
+wget https://github.com/TREX-CoE/trexio/releases/download/v2.6.1/trexio-2.6.1.tar.gz
+tar -zxf trexio-2.6.1.tar.gz
+cd trexio-2.6.1 && ./configure && make && sudo make install && cd ..
+
+# 3. this repository
+git clone https://github.com/cruzolijavier/mp2-trexio.git
+cd mp2-trexio
+make                       # builds bin/mp2
+
+# 4. run it on one molecule
 ./bin/mp2 data/h2o.h5
+
+# 5. check everything
 make test
+make memcheck              # optional: valgrind on the water molecule
 ```
 
-See [INSTALL.md](INSTALL.md) for the dependencies (HDF5, TREXIO 2.6.1).
+To use another molecule, give the path of its TREXIO file:
+`./bin/mp2 data/co2.h5`. The file has to contain a closed-shell system with
+the MO integrals and the MO energies.
+
+On macOS, or without administrator rights (TREXIO in another folder), see
+[INSTALL.md](INSTALL.md).
 
 Output for water:
 
@@ -53,7 +93,7 @@ src/eri.c/.h           reads the two-electron integrals (8-fold symmetry)
 src/energy.c/.h        HF and MP2 formulas
 src/utils.c/.h         allocation and TREXIO error checks
 tests/                 unit tests, comparison with the reference energies,
-                       and a broken input file for the error tests
+                       and broken input files for the error tests
 ```
 
 The two-electron integrals are not stored as a full `mo_num^4` array: while
@@ -66,14 +106,17 @@ virtual) are kept, which is all the two formulas need. More details in
 `make test` runs:
 
 * `tests/test_eri_symmetry.c`: checks the 8 permutations of `<ij|kl>`.
-* `tests/test_energy.c`: HF and MP2 on a small system done by hand, the
+* `tests/test_energy.c`: HF and MP2 on small systems done by hand (one of
+  them with two virtual orbitals, so that `<ij|ab>` and `<ij|ba>` differ), the
   check that every virtual MO is above every occupied MO (otherwise some MP2
   denominator would be zero or positive), and the same integrals whatever
   the size of the pieces read from the file.
 * `tests/run_tests.sh`: energies of the 6 molecules compared with
-  `tests/reference.dat`, and a few wrong inputs that must give an error
-  (one of them is `tests/h2o_bad_order.h5`, the water file with the HOMO and
-  LUMO energies swapped).
+  `tests/reference.dat`, and wrong inputs that must stop the program with
+  exit code 1: bad arguments, a missing file, and copies of the water file
+  broken on purpose (`tests/h2o_*.h5`: HOMO and LUMO swapped, open shell,
+  integral index out of range, NaN in an orbital energy or in `h_core`, and
+  fewer integral indices than values).
 
 CircleCI runs the same tests on every push; the results of `run_tests.sh`
 appear in the Tests tab.

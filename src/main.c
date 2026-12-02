@@ -3,11 +3,12 @@
 #include "system.h"
 
 #include <inttypes.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 
 // how many integrals we read from the file at once
-#define ERI_CHUNK_SIZE 1000000   // ERI refers to Electron Repulsion Integrals
+#define ERI_CHUNK_SIZE 100000    // ERI refers to Electron Repulsion Integrals
 
 // reads the file given as argument and prints the HF and MP2 energies
 int main(int argc, char **argv)
@@ -25,6 +26,14 @@ int main(int argc, char **argv)
 
   const double e_hf  = hf_energy(&sys, &eri);
   const double e_mp2 = mp2_energy(&sys, &eri);
+
+  // a NaN in the file would give NaN energies without any other error
+  if (!isfinite(e_hf) || !isfinite(e_mp2)) {
+    fprintf(stderr, "Error: the energies are not finite numbers (NaN or Inf in the file?)\n");
+    eri_free(&eri);
+    system_free(&sys);
+    return EXIT_FAILURE;
+  }
 
   printf("File            : %s\n", argv[1]);
   printf("Number of MOs   : %" PRId32 "\n", sys.mo_num);

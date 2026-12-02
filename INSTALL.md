@@ -4,15 +4,18 @@
 
 * A C99 compiler (`gcc` or `clang`) and `make`
 * [HDF5](https://www.hdfgroup.org/solutions/hdf5/) development files
-* [TREXIO](https://github.com/TREX-CoE/trexio) 2.6.1
+* [TREXIO](https://github.com/TREX-CoE/trexio) 2.6.1, which needs `gfortran`
+  and `pkg-config` to be configured
+* `git` and `wget`, to download the code
 * *(optional)* `valgrind` for `make memcheck`
 
-### HDF5
+### System packages
 
-Ubuntu / Debian / WSL:
+Ubuntu / Debian / WSL (the same line as in the README):
 
 ```bash
-sudo apt install libhdf5-dev gfortran pkg-config
+sudo apt update
+sudo apt install build-essential git wget libhdf5-dev gfortran pkg-config valgrind
 ```
 
 macOS:
@@ -50,8 +53,10 @@ make && make install
 make                                  # TREXIO in /usr/local
 ```
 
-If TREXIO is installed somewhere else, set the prefix once so that all the
-`make` targets (including the tests) use it:
+If TREXIO is installed somewhere else, set the prefix so that all the
+`make` targets (including the tests) use it. `export` only lasts for the
+current terminal: repeat it in every new terminal, or add the line to
+`~/.bashrc`.
 
 ```bash
 export TREXIO_PREFIX=$HOME/.local

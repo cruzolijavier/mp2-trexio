@@ -1,7 +1,7 @@
 # name  file  quantity  reference  tolerance
 # E_NN = nuclear repulsion, E_HF = Hartree-Fock,
 # E_CORR = MP2 correlation, E_TOT = E_HF + E_CORR
-# tolerance = 1 in the last digit (README.org rounds some values and truncates others)
+# tolerance = 1 in the last digit (data/README.org rounds some values and truncates others)
 
 # water, values from the statement
 h2o_stmt data/h2o.h5  E_NN    9.19497       1e-5

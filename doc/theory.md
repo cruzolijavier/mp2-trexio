@@ -28,7 +28,8 @@ closed shell is
 
 $$E_\text{MP2} = \sum_{ij}\sum_{ab}\frac{\langle ij|ab\rangle\left[2\langle ij|ab\rangle - \langle ij|ba\rangle\right]}{\epsilon_i+\epsilon_j-\epsilon_a-\epsilon_b}$$
 
-Every denominator is negative, so $E_\text{MP2} < 0$.
+Every denominator is negative because every virtual orbital is above every
+occupied one (checked by `system_orbitals_ordered`), so $E_\text{MP2} < 0$.
 
 ## 4. Permutational symmetry
 
@@ -65,7 +66,7 @@ energy.
 Building the full tensor would require $N_\text{MO}^4$ doubles
 (e.g. 48⁴ × 8 B ≈ 42 MB for methanol, but 1.6 GB for $N_\text{MO}=120$,
 growing as $N^4$). The program streams the integrals once, in chunks of
-$10^6$ values, and keeps only
+$10^5$ values, and keeps only
 
 * $J$ and $K$: $N_\text{occ}^2$ values each,
 * $V_{ijab} = \langle ij|ab\rangle$: $N_\text{occ}^2 N_\text{virt}^2$ values,
@@ -78,7 +79,11 @@ the $V$ block holds about 123 000 values (≈ 1 MB) instead of 5.3 million.
 ## 6. Cost
 
 * Reading/expanding the integrals: $O(N_\text{int})$ with at most 8
-  permutations per integral.
+  permutations per integral. J, K and V all have two occupied indices, so an
+  integral with fewer than two occupied indices is skipped before expanding
+  it (72-89 % of the integrals of the 6 molecules). For methanol this halves
+  the total time (about 40 ms to 20 ms); every molecule now takes less than
+  0.1 s, most of it spent reading the HDF5 file.
 * HF energy: $O(N_\text{occ}^2)$ once $J$ and $K$ are available.
 * MP2 energy: $O(N_\text{occ}^2 N_\text{virt}^2)$; the innermost loop runs
   over $b$, the last (contiguous) index of $V$, to favour cache locality.
@@ -90,20 +95,30 @@ the $V$ block holds about 123 000 values (≈ 1 MB) instead of 5.3 million.
   checks that every element is recovered exactly once and with the right
   value; it also checks the size of the special classes above.
 * `tests/test_energy.c` checks `hf_energy` and `mp2_energy` on a system with
-  one occupied and one virtual orbital (values computed by hand), and that
-  reading the integrals in pieces of 1, 7 or 1000 values gives exactly the
-  same J, K and V blocks.
+  one occupied and one virtual orbital and on one with two virtual orbitals
+  where $\langle ij|ab\rangle \neq \langle ij|ba\rangle$ (values computed by
+  hand), and that reading the integrals in pieces of 1, 7 or 1000 values
+  gives exactly the same J, K and V blocks.
 * `tests/run_tests.sh` compares $E_{NN}$, $E_\text{HF}$ and $E_\text{MP2}$
   with the values of the statement for water, and $E_\text{HF}$ and
   $E_\text{HF}+E_\text{MP2}$ with `data/README.org` for the 6 molecules.
   That table rounds some values and truncates others, so the tolerance is
-  one unit of the last digit given. It also checks that wrong arguments or
-  a missing file make the program stop with an error.
-* Before computing anything, the program checks that every virtual orbital
-  is above every occupied one (`system_orbitals_ordered`), so that all MP2
-  denominators are negative, and that the integral indices read from the
-  file are inside `[0, mo_num)`. Without the first check, the water file with
-  HOMO and LUMO swapped (`tests/h2o_bad_order.h5`) gives a wrong but
-  plausible E_MP2 = -0.2146 instead of stopping. That file is part of the
-  error tests, and `tests/test_energy.c` checks the function on hand-made
-  cases (normal, crossed, and HOMO = LUMO).
+  one unit of the last digit given. It also checks that wrong arguments, a
+  missing file and broken copies of the water file make the program stop
+  with exit code 1.
+* The program stops with an error (exit code 1) instead of printing a
+  wrong number when:
+  * the system is open shell, or the number of electrons does not fit;
+  * an orbital energy is NaN, or some virtual orbital is not above every
+    occupied one (`system_orbitals_ordered`). Without this check, the water
+    file with HOMO and LUMO swapped (`tests/h2o_bad_order.h5`) gives a wrong
+    but plausible E_MP2 = -0.2146;
+  * an integral index is outside `[0, mo_num)`;
+  * some $\langle ii|ii\rangle$ is not positive after reading (the repulsion
+    of an orbital with itself is always positive). This catches files where
+    the index and value datasets do not match, which otherwise give a wrong
+    E_HF without any error;
+  * the final energies are NaN or infinite (e.g. a NaN in `h_core`).
+
+  Each case has a broken copy of the water file in `tests/`, and the mutation
+  of each check (removing it, or changing `>=` into `>`) makes `make test` fail.

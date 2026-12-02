@@ -52,6 +52,7 @@ static void store_integral(eri_blocks_t *b, int32_t p, int32_t q,   // b means t
     return;
   }
 
+  // two separate ifs: when p == q, <pp|pp> is both J and K
   if (r == p && s == q) {
     b->J[idx_oo(no, p, q)] = value;
   }
@@ -112,6 +113,12 @@ eri_blocks_t eri_read_blocks(trexio_t *file, int32_t n_occ, int32_t mo_num,
           exit(EXIT_FAILURE);
         }
       }
+      // J, K and V need at least 2 occupied indices, so skip the others early
+      const int n_occ_idx = (ix[0] < n_occ) + (ix[1] < n_occ) + (ix[2] < n_occ) + (ix[3] < n_occ);
+      if (n_occ_idx < 2) {
+        continue;
+      }
+
       int32_t perm[8][4];
       // np means number of permutations
       const int np = eri_unique_permutations(ix[0], ix[1], ix[2], ix[3], perm);
@@ -132,6 +139,16 @@ eri_blocks_t eri_read_blocks(trexio_t *file, int32_t n_occ, int32_t mo_num,
     fprintf(stderr, "Error: read %" PRId64 " integrals, expected %" PRId64 "\n",
             offset, n_integrals);
     exit(EXIT_FAILURE);
+  }
+
+  // <ii|ii> is the repulsion of an orbital with itself, always > 0;
+  // if it is not, the integrals of the file are not consistent
+  for (int32_t i = 0; i < n_occ; ++i) {
+    if (!(b.J[idx_oo(n_occ, i, i)] > 0.0)) {
+      fprintf(stderr, "Error: <%d%d|%d%d> is not positive, the integrals are not consistent\n",
+              i, i, i, i);
+      exit(EXIT_FAILURE);
+    }
   }
 
   free(index);

@@ -9,8 +9,10 @@ TREXIO_PREFIX ?= /usr/local
 CFLAGS  ?= -O2 -g
 # always on, even if CFLAGS is given in the command line
 WARNINGS := -std=c99 -Wall -Wextra -pedantic
-CPPFLAGS += -I$(TREXIO_PREFIX)/include -Isrc
-LDFLAGS  += -L$(TREXIO_PREFIX)/lib -Wl,-rpath,$(TREXIO_PREFIX)/lib
+# TREXIO flags kept apart, so that CPPFLAGS/LDFLAGS given in the command line do not remove them
+TREXIO_INC := -I$(TREXIO_PREFIX)/include
+TREXIO_LIB := -L$(TREXIO_PREFIX)/lib -Wl,-rpath,$(TREXIO_PREFIX)/lib
+CPPFLAGS += -Isrc
 LDLIBS   += -ltrexio
 
 BUILD_DIR := build
@@ -28,16 +30,22 @@ UNIT_TESTS  := $(BIN_DIR)/test_eri_symmetry $(BIN_DIR)/test_energy
 all: $(PROGRAM)
 
 $(PROGRAM): $(LIB_OBJ) $(MAIN_OBJ) | $(BIN_DIR)
-	$(CC) $(LDFLAGS) $^ $(LDLIBS) -o $@
+	$(CC) $(LDFLAGS) $(TREXIO_LIB) $^ $(LDLIBS) -o $@
 
-$(BUILD_DIR)/%.o: src/%.c $(wildcard src/*.h) | $(BUILD_DIR)
-	$(CC) $(CPPFLAGS) $(WARNINGS) $(CFLAGS) -c $< -o $@
+# -MMD -MP: the compiler writes build/*.d with the headers each .c uses
+$(BUILD_DIR)/%.o: src/%.c | $(BUILD_DIR)
+	$(CC) $(TREXIO_INC) $(CPPFLAGS) $(WARNINGS) $(CFLAGS) -MMD -MP -c $< -o $@
 
-$(BIN_DIR)/test_eri_symmetry: tests/test_eri_symmetry.c $(BUILD_DIR)/eri.o $(BUILD_DIR)/utils.o | $(BIN_DIR)
-	$(CC) $(CPPFLAGS) $(WARNINGS) $(CFLAGS) $(LDFLAGS) $^ $(LDLIBS) -lm -o $@
+-include $(wildcard $(BUILD_DIR)/*.d)
 
-$(BIN_DIR)/test_energy: tests/test_energy.c $(LIB_OBJ) | $(BIN_DIR)
-	$(CC) $(CPPFLAGS) $(WARNINGS) $(CFLAGS) $(LDFLAGS) $^ $(LDLIBS) -lm -o $@
+$(BIN_DIR)/test_eri_symmetry: tests/test_eri_symmetry.c $(wildcard src/*.h) \
+                              $(BUILD_DIR)/eri.o $(BUILD_DIR)/utils.o | $(BIN_DIR)
+	$(CC) $(TREXIO_INC) $(CPPFLAGS) $(WARNINGS) $(CFLAGS) $(LDFLAGS) $(TREXIO_LIB) \
+	      $(filter %.c %.o,$^) $(LDLIBS) -lm -o $@
+
+$(BIN_DIR)/test_energy: tests/test_energy.c $(wildcard src/*.h) $(LIB_OBJ) | $(BIN_DIR)
+	$(CC) $(TREXIO_INC) $(CPPFLAGS) $(WARNINGS) $(CFLAGS) $(LDFLAGS) $(TREXIO_LIB) \
+	      $(filter %.c %.o,$^) $(LDLIBS) -lm -o $@
 
 $(BUILD_DIR) $(BIN_DIR):
 	mkdir -p $@

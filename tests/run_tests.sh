@@ -12,6 +12,8 @@ if [ ! -x "$PROGRAM" ]; then
   echo "Program '$PROGRAM' not found or not executable. Run 'make' first." >&2
   exit 1
 fi
+# absolute path, so it still works after the "cd" of the error tests
+PROGRAM="$(cd "$(dirname "$PROGRAM")" && pwd)/$(basename "$PROGRAM")"
 
 # label printed by the program for each quantity
 label_of() {
@@ -64,7 +66,7 @@ while read -r name file quantity reference tolerance; do
     message="computed=$value reference=$reference tol=$tolerance"
   fi
 
-  printf '%-5s %-16s %s\n' "$status" "$test_name" "$message"
+  printf '%-5s %-24s %s\n' "$status" "$test_name" "$message"
 
   if [ "$status" = "PASS" ]; then
     n_pass=$((n_pass + 1))
@@ -75,18 +77,25 @@ while read -r name file quantity reference tolerance; do
   fi
 done < "$REFERENCE"
 
-# the program has to fail (exit code != 0) with bad arguments
-error_names=("no_argument" "two_arguments" "missing_file" "virtual_below_occupied")
-error_args=("" "data/h2o.h5 extra" "data/does_not_exist.h5" "tests/h2o_bad_order.h5")
-for k in 0 1 2 3; do
+# the program has to stop with exit code 1 (EXIT_FAILURE) for bad inputs;
+# a crash (e.g. 139) or "command not found" (127) does not count as a pass
+error_names=("no_argument" "two_arguments" "missing_file" "virtual_below_occupied"
+             "open_shell" "index_out_of_range" "nan_mo_energy" "nan_h_core"
+             "truncated_indices")
+error_args=("" "data/h2o.h5 extra" "data/does_not_exist.h5" "tests/h2o_bad_order.h5"
+            "tests/h2o_open_shell.h5" "tests/h2o_bad_index.h5" "tests/h2o_nan_energy.h5"
+            "tests/h2o_nan_hcore.h5" "tests/h2o_truncated_indices.h5")
+for k in "${!error_names[@]}"; do
   test_name="${error_names[$k]}"
   args="${error_args[$k]}"
-  if (cd "$ROOT_DIR" && "$PROGRAM" $args >/dev/null 2>&1); then
-    status="FAIL"; message="should fail with arguments '$args'"
+  (cd "$ROOT_DIR" && "$PROGRAM" $args >/dev/null 2>&1)
+  rc=$?
+  if [ "$rc" -eq 1 ]; then
+    status="PASS"; message="stops with an error for '$args'"
   else
-    status="PASS"; message="fails as expected with arguments '$args'"
+    status="FAIL"; message="exit code $rc instead of 1 for '$args'"
   fi
-  printf '%-5s %-16s %s\n' "$status" "$test_name" "$message"
+  printf '%-5s %-24s %s\n' "$status" "$test_name" "$message"
   if [ "$status" = "PASS" ]; then
     n_pass=$((n_pass + 1))
     junit_cases+="    <testcase classname=\"regression.errors\" name=\"${test_name}\"/>"$'\n'
