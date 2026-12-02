@@ -3,7 +3,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-// reserves memory filled with zeros; stops the program if there is no memory
+// reserves memory filled with zeros. Stops the program if there is no memory
 void *xcalloc(size_t n, size_t size, const char *what)
 {
   void *ptr = calloc(n, size);

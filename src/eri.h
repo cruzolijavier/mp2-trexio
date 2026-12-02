@@ -31,7 +31,7 @@ static inline size_t idx_oovv(int32_t n_occ, int32_t n_virt,
   return (((size_t) i * n_occ + j) * n_virt + a) * n_virt + b;
 }
 
-// writes the different index permutations of <ij|kl> in perm and returns how many
+// writes the different index permutations of <ij|kl> in perm and returns how many unique permutations there are (1, 2, or 4)
 int eri_unique_permutations(int32_t i, int32_t j, int32_t k, int32_t l,
                             int32_t perm[8][4]);
 

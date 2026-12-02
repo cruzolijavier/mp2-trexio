@@ -7,14 +7,14 @@
 // data of the molecule read from the TREXIO file (except the 2e integrals)
 typedef struct {
   double   e_nn;       // nuclear repulsion energy
-  int32_t  n_occ;      // occupied orbitals (= number of up electrons)
-  int32_t  mo_num;     // total number of MOs
+  int32_t  n_occ;      // occupied orbitals (the same as the number of up electrons)
+  int32_t  mo_num;     // total number of Molecular Orbitales (occupied and virtual)
   int32_t  n_virt;     // virtual orbitals
   double  *h_core;     // <p|h|q>, mo_num x mo_num
   double  *mo_energy;  // orbital energies
 } mp2_system_t;
 
-trexio_t *system_open(const char *filename);
+trexio_t *system_open(const char *filename);    // opens and closes the TREXIO file
 void system_close(trexio_t *file);
 
 mp2_system_t system_read(trexio_t *file);

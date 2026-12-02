@@ -39,6 +39,7 @@ mp2_system_t system_read(trexio_t *file)
     exit(EXIT_FAILURE);
   }
 
+  // Checks that the number of occupied orbitals is valid
   if (n_up <= 0 || n_up > sys.mo_num) {
     fprintf(stderr, "Error: n_up=%d does not fit in mo_num=%d\n", n_up, sys.mo_num);
     exit(EXIT_FAILURE);
