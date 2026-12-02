@@ -1,25 +1,14 @@
-# Reference energies (Hartree) given with the homework (data/README.org)
-# and in the statement (water molecule).
-#
-# Columns:
-#   name  file  quantity  reference  tolerance
-#
-# quantity is one of:
-#   E_NN    nuclear repulsion energy        -> line "E(NN)"
-#   E_HF    Hartree-Fock energy             -> line "E(HF)"
-#   E_CORR  MP2 correlation energy          -> line "E(MP2) corr."
-#   E_TOT   E_HF + E_MP2                    -> line "E(HF+MP2)"
-#
-# Tolerances are one unit of the last digit given in the reference: the
-# table of data/README.org truncates the values instead of rounding them
-# (e.g. -76.0267987 is written -76.02679).
+# name  file  quantity  reference  tolerance
+# E_NN = nuclear repulsion, E_HF = Hartree-Fock,
+# E_CORR = MP2 correlation, E_TOT = E_HF + E_CORR
+# tolerance = 1 in the last digit (README.org truncates the values)
 
-# Water: values quoted in the statement of the homework
+# water, values from the statement
 h2o    data/h2o.h5    E_NN    9.19497       1e-5
 h2o    data/h2o.h5    E_HF    -76.0267987   1e-7
 h2o    data/h2o.h5    E_CORR  -0.20395997   1e-8
 
-# Table of data/README.org
+# table of data/README.org
 ch4    data/ch4.h5    E_HF    -40.19867     1e-5
 ch4    data/ch4.h5    E_TOT   -40.362681    1e-6
 h2o    data/h2o.h5    E_HF    -76.02679     1e-5

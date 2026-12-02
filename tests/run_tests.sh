@@ -1,12 +1,6 @@
 #!/usr/bin/env bash
-#
-# Regression tests: run the program on every molecule of data/ and compare
-# the energies with the reference values of tests/reference.dat.
-#
-# Usage: tests/run_tests.sh [path/to/mp2]
-#
-# If the environment variable JUNIT_DIR is set, a JUnit XML report is also
-# written to $JUNIT_DIR/regression.xml (used by CircleCI to display results).
+# Runs bin/mp2 on every molecule and compares with tests/reference.dat
+# If JUNIT_DIR is set it also writes a JUnit report (for CircleCI)
 
 set -u
 
@@ -19,7 +13,7 @@ if [ ! -x "$PROGRAM" ]; then
   exit 1
 fi
 
-# Map a quantity name to the label printed by the program
+# label printed by the program for each quantity
 label_of() {
   case "$1" in
     E_NN)   echo "E(NN)" ;;
@@ -33,7 +27,7 @@ label_of() {
 n_pass=0
 n_fail=0
 junit_cases=""
-declare -A outputs   # cache: one run of the program per file
+declare -A outputs   # run the program only once per file
 
 while read -r name file quantity reference tolerance; do
   # skip comments and empty lines

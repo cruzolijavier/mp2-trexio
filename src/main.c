@@ -1,10 +1,3 @@
-/**
- * @file main.c
- * @brief Command-line driver: reads a TREXIO file and prints the
- *        Hartree-Fock and MP2 energies.
- *
- * Usage: mp2 <file.h5>
- */
 #include "energy.h"
 #include "eri.h"
 #include "system.h"
@@ -12,7 +5,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-/** Number of two-electron integrals read from the file at once. */
+// how many integrals we read from the file at once
 #define ERI_CHUNK_SIZE 1000000
 
 int main(int argc, char **argv)
@@ -22,11 +15,11 @@ int main(int argc, char **argv)
     return EXIT_FAILURE;
   }
 
+  // read everything from the file
   trexio_t *file = system_open(argv[1]);
   mp2_system_t sys = system_read(file);
   eri_blocks_t eri = eri_read_blocks(file, sys.n_occ, sys.mo_num, ERI_CHUNK_SIZE);
   system_close(file);
-  file = NULL;
 
   const double e_hf  = hf_energy(&sys, &eri);
   const double e_mp2 = mp2_energy(&sys, &eri);

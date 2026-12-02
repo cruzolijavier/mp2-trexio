@@ -1,18 +1,14 @@
-# Makefile for the MP2 / TREXIO homework
-#
-#   make                 build bin/mp2
-#   make test            build and run the whole test suite
-#   make memcheck        run the program under valgrind on the water molecule
-#   make clean           remove build products
-#
-# If TREXIO is not installed in /usr/local, override the prefix:
-#   make TREXIO_PREFIX=$HOME/.local
+# make           -> builds bin/mp2
+# make test      -> unit tests + the 6 molecules
+# make memcheck  -> valgrind on water
+# if TREXIO is not in /usr/local: make TREXIO_PREFIX=/path/to/trexio
 
 TREXIO_PREFIX ?= /usr/local
 
 CC      ?= gcc
 CFLAGS  ?= -O2 -g
-CFLAGS  += -std=c99 -Wall -Wextra -pedantic
+# always on, even if CFLAGS is given in the command line
+WARNINGS := -std=c99 -Wall -Wextra -pedantic
 CPPFLAGS += -I$(TREXIO_PREFIX)/include -Isrc
 LDFLAGS  += -L$(TREXIO_PREFIX)/lib -Wl,-rpath,$(TREXIO_PREFIX)/lib
 LDLIBS   += -ltrexio -lm
@@ -35,10 +31,10 @@ $(PROGRAM): $(LIB_OBJ) $(MAIN_OBJ) | $(BIN_DIR)
 	$(CC) $(LDFLAGS) $^ $(LDLIBS) -o $@
 
 $(BUILD_DIR)/%.o: src/%.c $(wildcard src/*.h) | $(BUILD_DIR)
-	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
+	$(CC) $(CPPFLAGS) $(WARNINGS) $(CFLAGS) -c $< -o $@
 
 $(BIN_DIR)/test_eri_symmetry: tests/test_eri_symmetry.c $(LIB_OBJ) | $(BIN_DIR)
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) $^ $(LDLIBS) -o $@
+	$(CC) $(CPPFLAGS) $(WARNINGS) $(CFLAGS) $(LDFLAGS) $^ $(LDLIBS) -o $@
 
 $(BUILD_DIR) $(BIN_DIR):
 	mkdir -p $@

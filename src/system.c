@@ -1,7 +1,3 @@
-/**
- * @file system.c
- * @brief Reading of the one-electron data from a TREXIO file.
- */
 #include "system.h"
 #include "utils.h"
 
@@ -12,11 +8,10 @@ trexio_t *system_open(const char *filename)
 {
   trexio_exit_code rc;
   trexio_t *file = trexio_open(filename, 'r', TREXIO_AUTO, &rc);
-  if (file == NULL || rc != TREXIO_SUCCESS) {
-    fprintf(stderr, "Cannot open TREXIO file '%s'\n", filename);
-    trexio_check(rc, "opening the file");
-    exit(EXIT_FAILURE);
+  if (file == NULL) {
+    fprintf(stderr, "Cannot open '%s'\n", filename);
   }
+  trexio_check(rc, "opening the file");
   return file;
 }
 
@@ -30,36 +25,28 @@ mp2_system_t system_read(trexio_t *file)
   mp2_system_t sys = {0};
   int32_t n_up = 0, n_dn = 0;
 
-  trexio_check(trexio_read_nucleus_repulsion(file, &sys.e_nn),
-               "reading the nuclear repulsion energy");
-  trexio_check(trexio_read_electron_up_num(file, &n_up),
-               "reading the number of up electrons");
-  trexio_check(trexio_read_electron_dn_num(file, &n_dn),
-               "reading the number of down electrons");
-  trexio_check(trexio_read_mo_num(file, &sys.mo_num),
-               "reading the number of MOs");
+  trexio_check(trexio_read_nucleus_repulsion(file, &sys.e_nn), "reading E_NN");
+  trexio_check(trexio_read_electron_up_num(file, &n_up), "reading n_up");
+  trexio_check(trexio_read_electron_dn_num(file, &n_dn), "reading n_dn");
+  trexio_check(trexio_read_mo_num(file, &sys.mo_num), "reading mo_num");
 
+  // the formulas only work for closed shell
   if (n_up != n_dn) {
-    fprintf(stderr, "Error: open-shell system (N_up=%d, N_dn=%d); "
-                    "only closed-shell systems are supported.\n", n_up, n_dn);
+    fprintf(stderr, "Error: open-shell system (n_up=%d, n_dn=%d)\n", n_up, n_dn);
     exit(EXIT_FAILURE);
   }
-  if (n_up <= 0 || n_up > sys.mo_num) {
-    fprintf(stderr, "Error: inconsistent N_occ=%d for mo_num=%d\n",
-            n_up, sys.mo_num);
-    exit(EXIT_FAILURE);
-  }
+
   sys.n_occ  = n_up;
   sys.n_virt = sys.mo_num - sys.n_occ;
 
   const size_t n = (size_t) sys.mo_num;
-  sys.h_core    = xcalloc(n * n, sizeof(double), "core Hamiltonian");
-  sys.mo_energy = xcalloc(n,     sizeof(double), "MO energies");
+  sys.h_core    = xcalloc(n * n, sizeof(double), "h_core");
+  sys.mo_energy = xcalloc(n,     sizeof(double), "mo_energy");
 
   trexio_check(trexio_read_mo_1e_int_core_hamiltonian(file, sys.h_core),
-               "reading the core Hamiltonian");
-  trexio_check(trexio_read_mo_energy(file, sys.mo_energy),
-               "reading the MO energies");
+               "reading h_core");
+  trexio_check(trexio_read_mo_energy(file, sys.mo_energy), "reading mo_energy");
+
   return sys;
 }
 
