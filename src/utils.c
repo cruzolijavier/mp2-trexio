@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+// reserves memory filled with zeros; stops the program if there is no memory
 void *xcalloc(size_t n, size_t size, const char *what)
 {
   void *ptr = calloc(n, size);
@@ -13,6 +14,7 @@ void *xcalloc(size_t n, size_t size, const char *what)
   return ptr;
 }
 
+// stops the program with a message if a TREXIO call failed
 void trexio_check(trexio_exit_code rc, const char *what)
 {
   if (rc != TREXIO_SUCCESS) {

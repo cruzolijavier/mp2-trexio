@@ -99,6 +99,11 @@ the $V$ block holds about 123 000 values (≈ 1 MB) instead of 5.3 million.
   That table rounds some values and truncates others, so the tolerance is
   one unit of the last digit given. It also checks that wrong arguments or
   a missing file make the program stop with an error.
-* Before computing anything, the program checks that the occupied orbitals
-  are below the virtual ones (all MP2 denominators negative) and that the
-  integral indices read from the file are inside `[0, mo_num)`.
+* Before computing anything, the program checks that every virtual orbital
+  is above every occupied one (`system_orbitals_ordered`), so that all MP2
+  denominators are negative, and that the integral indices read from the
+  file are inside `[0, mo_num)`. Without the first check, the water file with
+  HOMO and LUMO swapped (`tests/h2o_bad_order.h5`) gives a wrong but
+  plausible E_MP2 = -0.2146 instead of stopping. That file is part of the
+  error tests, and `tests/test_energy.c` checks the function on hand-made
+  cases (normal, crossed, and HOMO = LUMO).

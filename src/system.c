@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+// opens the TREXIO file for reading
 trexio_t *system_open(const char *filename)
 {
   trexio_exit_code rc;
@@ -15,11 +16,13 @@ trexio_t *system_open(const char *filename)
   return file;
 }
 
+// closes the TREXIO file
 void system_close(trexio_t *file)
 {
   trexio_check(trexio_close(file), "closing the file");
 }
 
+// reads E_NN, the number of electrons and MOs, h_core and the MO energies
 mp2_system_t system_read(trexio_t *file)
 {
   mp2_system_t sys = {0};
@@ -52,19 +55,30 @@ mp2_system_t system_read(trexio_t *file)
                "reading h_core");
   trexio_check(trexio_read_mo_energy(file, sys.mo_energy), "reading mo_energy");
 
-  // MP2 assumes the occupied orbitals are the lowest ones
-  for (int32_t i = 0; i < sys.n_occ; ++i) {
-    for (int32_t a = sys.n_occ; a < sys.mo_num; ++a) {
-      if (sys.mo_energy[i] >= sys.mo_energy[a]) {
-        fprintf(stderr, "Error: occupied MO %d is not below virtual MO %d\n", i, a);
-        exit(EXIT_FAILURE);
-      }
-    }
+  if (!system_orbitals_ordered(&sys)) {
+    fprintf(stderr, "Error: some virtual MO is not above all the occupied MOs\n"
+                    "(the MP2 denominators would not all be negative)\n");
+    exit(EXIT_FAILURE);
   }
 
   return sys;
 }
 
+// returns 1 if all virtual MOs are above all occupied MOs (MP2 denominators < 0)
+int system_orbitals_ordered(const mp2_system_t *sys)
+{
+  // highest occupied energy (HOMO) and lowest virtual energy (LUMO)
+  double homo = sys->mo_energy[0];
+  for (int32_t i = 1; i < sys->n_occ; ++i) {
+    if (sys->mo_energy[i] > homo) homo = sys->mo_energy[i];
+  }
+  for (int32_t a = sys->n_occ; a < sys->mo_num; ++a) {
+    if (sys->mo_energy[a] <= homo) return 0;
+  }
+  return 1;
+}
+
+// frees the arrays of the system
 void system_free(mp2_system_t *sys)
 {
   free(sys->h_core);

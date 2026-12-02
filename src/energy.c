@@ -1,5 +1,6 @@
 #include "energy.h"
 
+// Hartree-Fock energy, Eq. (1) of the statement
 double hf_energy(const mp2_system_t *sys, const eri_blocks_t *eri)
 {
   const int32_t no = sys->n_occ;
@@ -22,6 +23,7 @@ double hf_energy(const mp2_system_t *sys, const eri_blocks_t *eri)
   return sys->e_nn + 2.0 * one_e + two_e;
 }
 
+// MP2 correlation energy, Eq. (2) of the statement
 double mp2_energy(const mp2_system_t *sys, const eri_blocks_t *eri)
 {
   const int32_t no = sys->n_occ;

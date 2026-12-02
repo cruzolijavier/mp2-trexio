@@ -76,9 +76,9 @@ while read -r name file quantity reference tolerance; do
 done < "$REFERENCE"
 
 # the program has to fail (exit code != 0) with bad arguments
-error_names=("no_argument" "two_arguments" "missing_file")
-error_args=("" "data/h2o.h5 extra" "data/does_not_exist.h5")
-for k in 0 1 2; do
+error_names=("no_argument" "two_arguments" "missing_file" "virtual_below_occupied")
+error_args=("" "data/h2o.h5 extra" "data/does_not_exist.h5" "tests/h2o_bad_order.h5")
+for k in 0 1 2 3; do
   test_name="${error_names[$k]}"
   args="${error_args[$k]}"
   if (cd "$ROOT_DIR" && "$PROGRAM" $args >/dev/null 2>&1); then

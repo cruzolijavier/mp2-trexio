@@ -52,7 +52,8 @@ src/system.c/.h        reads E_NN, number of electrons, h_core, MO energies
 src/eri.c/.h           reads the two-electron integrals (8-fold symmetry)
 src/energy.c/.h        HF and MP2 formulas
 src/utils.c/.h         allocation and TREXIO error checks
-tests/                 unit tests and comparison with the reference energies
+tests/                 unit tests, comparison with the reference energies,
+                       and a broken input file for the error tests
 ```
 
 The two-electron integrals are not stored as a full `mo_num^4` array: while
@@ -65,10 +66,14 @@ virtual) are kept, which is all the two formulas need. More details in
 `make test` runs:
 
 * `tests/test_eri_symmetry.c`: checks the 8 permutations of `<ij|kl>`.
-* `tests/test_energy.c`: HF and MP2 on a small system done by hand, and the
-  same integrals whatever the size of the pieces read from the file.
+* `tests/test_energy.c`: HF and MP2 on a small system done by hand, the
+  check that every virtual MO is above every occupied MO (otherwise some MP2
+  denominator would be zero or positive), and the same integrals whatever
+  the size of the pieces read from the file.
 * `tests/run_tests.sh`: energies of the 6 molecules compared with
-  `tests/reference.dat`, and a few wrong inputs that must give an error.
+  `tests/reference.dat`, and a few wrong inputs that must give an error
+  (one of them is `tests/h2o_bad_order.h5`, the water file with the HOMO and
+  LUMO energies swapped).
 
 CircleCI runs the same tests on every push; the results of `run_tests.sh`
 appear in the Tests tab.

@@ -11,6 +11,7 @@
 static int n_passed = 0;
 static int n_failed = 0;
 
+// counts a test as passed or failed
 static void check(int ok, const char *msg)
 {
   if (ok) {
@@ -40,12 +41,13 @@ static void test_counts(void)
         "first permutation should be the input");
 }
 
+// position of (p,q,r,s) in the full test tensor
 static size_t idx4(int p, int q, int r, int s)
 {
   return (((size_t) p * N + q) * N + r) * N + s;
 }
 
-// index of the pair {a,b} without order
+// number of the pair {a,b} without order
 static int pair(int a, int b)
 {
   int hi = a > b ? a : b;
@@ -62,7 +64,7 @@ static int quartet_less(const int32_t *x, const int32_t *y)
   return 0;
 }
 
-// keep one integral per class like TREXIO does, expand again and compare
+// keeps one integral per class like TREXIO, expands again and compares
 static void test_rebuild(void)
 {
   // <pq|rs> = A[pair(p,r)][pair(q,s)] with A symmetric has the right symmetry
@@ -130,6 +132,7 @@ static void test_rebuild(void)
   free(hits);
 }
 
+// runs the symmetry tests
 int main(void)
 {
   test_counts();

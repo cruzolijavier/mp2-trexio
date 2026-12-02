@@ -13,6 +13,7 @@
 static int n_passed = 0;
 static int n_failed = 0;
 
+// counts a test as passed or failed
 static void check(int ok, const char *msg)
 {
   if (ok) {
@@ -23,11 +24,11 @@ static void check(int ok, const char *msg)
   }
 }
 
-// 1 occupied + 1 virtual orbital, values chosen so it can be done by hand:
-//   E_HF  = 0.1 + 2*(-1.0) + (2*0.5 - 0.5)          = -1.4
-//   E_MP2 = 0.2*(2*0.2 - 0.2) / (-0.5 - 0.5 - 0.3 - 0.3) = -0.025
+// HF and MP2 on a 2-orbital system computed by hand
 static void test_small_system(void)
 {
+  // E_HF  = 0.1 + 2*(-1.0) + (2*0.5 - 0.5)               = -1.4
+  // E_MP2 = 0.2*(2*0.2 - 0.2) / (-0.5 - 0.5 - 0.3 - 0.3) = -0.025
   double h[4] = {-1.0, 0.0, 0.0, 0.7};
   double e[2] = {-0.5, 0.3};
   double J[1] = {0.5}, K[1] = {0.5}, V[1] = {0.2};
@@ -46,7 +47,41 @@ static void test_small_system(void)
   check(fabs(mp2_energy(&sys, &eri) - (-0.025)) < 1e-12, "E_MP2 of the small system");
 }
 
-// reading the integrals in pieces of any size has to give the same blocks
+// checks system_orbitals_ordered on good and bad orbital energies
+static void test_orbital_order(void)
+{
+  mp2_system_t sys = {0};
+  sys.n_occ = 2;
+  sys.n_virt = 2;
+  sys.mo_num = 4;
+
+  double good[4]       = {-1.0, -0.5, 0.2, 0.4};
+  double unsorted[4]   = {-0.5, -1.0, 0.4, 0.2};   // order inside each group does not matter
+  double crossed[4]    = {-1.0, 0.3, 0.2, 0.4};    // virtual 2 below occupied 1 -> denominator > 0
+  double degenerate[4] = {-1.0, 0.2, 0.2, 0.4};    // HOMO = LUMO -> denominator = 0
+
+  sys.mo_energy = good;
+  check(system_orbitals_ordered(&sys) == 1, "normal ordering is accepted");
+  sys.mo_energy = unsorted;
+  check(system_orbitals_ordered(&sys) == 1, "unsorted but separated groups are accepted");
+  sys.mo_energy = crossed;
+  check(system_orbitals_ordered(&sys) == 0, "virtual below occupied is rejected");
+  sys.mo_energy = degenerate;
+  check(system_orbitals_ordered(&sys) == 0, "HOMO = LUMO is rejected");
+
+  // the real molecules have to pass
+  const char *files[] = {"data/h2o.h5", "data/ch4.h5", "data/c2h2.h5",
+                         "data/hcn.h5", "data/h3coh.h5", "data/co2.h5"};
+  for (int k = 0; k < 6; ++k) {
+    trexio_t *file = system_open(files[k]);
+    mp2_system_t mol = system_read(file);
+    check(system_orbitals_ordered(&mol) == 1, files[k]);
+    system_free(&mol);
+    system_close(file);
+  }
+}
+
+// reading the integrals in pieces of any size gives the same blocks
 static void test_chunks(void)
 {
   trexio_t *file = system_open("data/h2o.h5");
@@ -72,9 +107,11 @@ static void test_chunks(void)
   system_close(file);
 }
 
+// runs the energy tests
 int main(void)
 {
   test_small_system();
+  test_orbital_order();
   test_chunks();
 
   printf("Energy unit tests: %d passed, %d failed\n", n_passed, n_failed);

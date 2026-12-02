@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+// gives the different ways of writing <ij|kl> (up to 8) and how many there are
 int eri_unique_permutations(int32_t i, int32_t j, int32_t k, int32_t l,
                             int32_t perm[8][4])
 {
@@ -39,7 +40,7 @@ int eri_unique_permutations(int32_t i, int32_t j, int32_t k, int32_t l,
   return n;
 }
 
-// saves <pq|rs> in J, K or V if we need it
+// saves <pq|rs> in J, K or V if it is one of the integrals we need
 static void store_integral(eri_blocks_t *b, int32_t p, int32_t q,
                            int32_t r, int32_t s, double value)
 {
@@ -61,6 +62,7 @@ static void store_integral(eri_blocks_t *b, int32_t p, int32_t q,
   }
 }
 
+// reads all the integrals of the file in pieces and fills J, K and V
 eri_blocks_t eri_read_blocks(trexio_t *file, int32_t n_occ, int32_t mo_num,
                              int64_t chunk_size)
 {
@@ -133,6 +135,7 @@ eri_blocks_t eri_read_blocks(trexio_t *file, int32_t n_occ, int32_t mo_num,
   return b;
 }
 
+// frees J, K and V
 void eri_free(eri_blocks_t *b)
 {
   free(b->J);

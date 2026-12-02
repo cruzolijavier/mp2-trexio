@@ -9,6 +9,7 @@
 // how many integrals we read from the file at once
 #define ERI_CHUNK_SIZE 1000000
 
+// reads the file given as argument and prints the HF and MP2 energies
 int main(int argc, char **argv)
 {
   if (argc != 2) {
