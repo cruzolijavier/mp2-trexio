@@ -4,7 +4,8 @@
 #include <stdint.h>
 #include <trexio.h>
 
-// data of the molecule read from the TREXIO file (except the 2e integrals)   // TREXIO is the file format of the course, 2e means two-electron
+// data of the molecule read from the TREXIO file (except the 2e integrals)
+// TREXIO is the file format of the course, 2e means two-electron
 typedef struct {
   double   e_nn;       // nuclear repulsion energy (nn means nucleus-nucleus)
   int32_t  n_occ;      // occupied orbitals (the same as the number of up electrons)

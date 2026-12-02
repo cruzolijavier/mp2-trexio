@@ -41,7 +41,8 @@ static void test_small_system(void)
   sys.h_core = h;
   sys.mo_energy = e;
 
-  eri_blocks_t eri = {1, 1, J, K, V};   // {n_occ, n_virt, J, K, V}, ERI means Electron Repulsion Integrals
+  // {n_occ, n_virt, J, K, V}, ERI means Electron Repulsion Integrals
+  eri_blocks_t eri = {1, 1, J, K, V};
 
   check(fabs(hf_energy(&sys, &eri) - (-1.4)) < 1e-12, "E_HF of the small system");
   check(fabs(mp2_energy(&sys, &eri) - (-0.025)) < 1e-12, "E_MP2 of the small system");

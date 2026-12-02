@@ -25,13 +25,15 @@ static inline size_t idx_oo(int32_t n_occ, int32_t i, int32_t j)   // oo means o
 }
 
 // position of (i,j,a,b) in V
-static inline size_t idx_oovv(int32_t n_occ, int32_t n_virt,   // oovv means occupied-occupied-virtual-virtual
+// oovv means occupied-occupied-virtual-virtual
+static inline size_t idx_oovv(int32_t n_occ, int32_t n_virt,
                               int32_t i, int32_t j, int32_t a, int32_t b)
 {
   return (((size_t) i * n_occ + j) * n_virt + a) * n_virt + b;
 }
 
-// writes the different index permutations of <ij|kl> in perm and returns how many unique permutations there are (1, 2, 4 or 8)
+// writes the different index permutations of <ij|kl> in perm and returns
+// how many unique permutations there are (1, 2, 4 or 8)
 int eri_unique_permutations(int32_t i, int32_t j, int32_t k, int32_t l,
                             int32_t perm[8][4]);
 

@@ -71,7 +71,7 @@ eri_blocks_t eri_read_blocks(trexio_t *file, int32_t n_occ, int32_t mo_num,
   b.n_occ  = n_occ;
   b.n_virt = mo_num - n_occ;
 
-  const size_t no = (size_t) b.n_occ;  
+  const size_t no = (size_t) b.n_occ;
   const size_t nv = (size_t) b.n_virt;   // nv means number of virtual orbitals
   b.J = xcalloc(no * no,           sizeof(double), "J");
   b.K = xcalloc(no * no,           sizeof(double), "K");
@@ -92,7 +92,8 @@ eri_blocks_t eri_read_blocks(trexio_t *file, int32_t n_occ, int32_t mo_num,
   int64_t offset = 0;
   while (offset < n_integrals) {
     int64_t buffer_size = chunk_size;  // after the call, how many were read
-    trexio_exit_code rc = trexio_read_mo_2e_int_eri(file, offset, &buffer_size,   // rc means return code
+    // rc means return code
+    trexio_exit_code rc = trexio_read_mo_2e_int_eri(file, offset, &buffer_size,
                                                     index, value);
     // TREXIO_END means we reached the end of the file
     if (rc != TREXIO_SUCCESS && rc != TREXIO_END) {
@@ -112,7 +113,8 @@ eri_blocks_t eri_read_blocks(trexio_t *file, int32_t n_occ, int32_t mo_num,
         }
       }
       int32_t perm[8][4];
-      const int np = eri_unique_permutations(ix[0], ix[1], ix[2], ix[3], perm);   // np means number of permutations
+      // np means number of permutations
+      const int np = eri_unique_permutations(ix[0], ix[1], ix[2], ix[3], perm);
       for (int p = 0; p < np; ++p) {
         store_integral(&b, perm[p][0], perm[p][1], perm[p][2], perm[p][3],
                        value[n]);
@@ -126,7 +128,8 @@ eri_blocks_t eri_read_blocks(trexio_t *file, int32_t n_occ, int32_t mo_num,
   }
 
   if (offset != n_integrals) {
-    fprintf(stderr, "Error: read %" PRId64 " integrals, expected %" PRId64 "\n",   // PRId64 is the printf format of an int64_t
+    // PRId64 is the printf format of an int64_t
+    fprintf(stderr, "Error: read %" PRId64 " integrals, expected %" PRId64 "\n",
             offset, n_integrals);
     exit(EXIT_FAILURE);
   }

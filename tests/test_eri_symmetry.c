@@ -1,4 +1,5 @@
-// Tests for the 8-fold symmetry of the two-electron integrals   // ERI means Electron Repulsion Integrals
+// Tests for the 8-fold symmetry of the two-electron integrals
+// ERI means Electron Repulsion Integrals
 
 #include "eri.h"
 
@@ -98,7 +99,8 @@ static void test_rebuild(void)
     for (int q = 0; q < N; ++q)
       for (int r = 0; r < N; ++r)
         for (int s = 0; s < N; ++s) {
-          const int np = eri_unique_permutations(p, q, r, s, perm);   // np means number of permutations
+          // np means number of permutations
+          const int np = eri_unique_permutations(p, q, r, s, perm);
 
           // only the smallest quartet of each class is "stored"
           int smallest = 1;
