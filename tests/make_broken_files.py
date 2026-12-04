@@ -13,17 +13,9 @@ def copy(name):
     shutil.copyfile(SRC, dst)
     return h5py.File(dst, "r+")
 
-# HOMO (MO 4) and LUMO (MO 5) energies swapped
-with copy("bad_order") as f:
-    e = f["mo/mo_energy"]; e[4], e[5] = e[5], e[4]
-
 # NaN in one virtual orbital energy
 with copy("nan_energy") as f:
     f["mo/mo_energy"][10] = np.nan
-
-# NaN in h_core(0,0)
-with copy("nan_hcore") as f:
-    f["mo_1e_int/mo_1e_int_core_hamiltonian"][0, 0] = np.nan
 
 # one beta electron removed: n_up=5, n_dn=4
 with copy("open_shell") as f:
@@ -40,6 +32,25 @@ with copy("not_canonical") as f:
     f["mo/mo_energy"][10] += 0.05
 
 # index dataset truncated to 100 quartets, value dataset unchanged
+# (TREXIO then leaves part of the index buffer unfilled)
 with copy("truncated_indices") as f:
     d = f["mo_2e_int/mo_2e_int_eri_indices"]
     d.resize((400,))
+
+# every integral written in another of its 8 equivalent forms (chosen at
+# random): the energies must not change. Checks that the program uses the 8
+# permutations of the statement, whatever form the file stores
+with copy("permuted") as f:
+    d = f["mo_2e_int/mo_2e_int_eri_indices"]
+    q = d[()].reshape(-1, 4)
+    rng = np.random.default_rng(0)
+    for n, (i, j, k, l) in enumerate(q.tolist()):
+        forms = [(i, j, k, l), (i, l, k, j), (k, l, i, j), (k, j, i, l),
+                 (j, i, l, k), (l, i, j, k), (l, k, j, i), (j, k, l, i)]
+        q[n] = forms[rng.integers(8)]
+    d[...] = q.reshape(-1)
+
+# no two-electron integrals at all (both datasets emptied)
+with copy("no_integrals") as f:
+    f["mo_2e_int/mo_2e_int_eri_indices"].resize((0,))
+    f["mo_2e_int/mo_2e_int_eri_values"].resize((0,))

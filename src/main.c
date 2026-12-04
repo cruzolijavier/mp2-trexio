@@ -7,10 +7,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-// how many integrals we read from the file at once (1e5 was the fastest, see doc/)
+// how many integrals we read from the file at once
 #define ERI_CHUNK_SIZE 100000    // ERI refers to Electron Repulsion Integrals
 
-// largest |F_pp - e_p| accepted (the files give 1e-12 to 3e-8)
+// largest |F_pp - e_p| accepted (the 6 files give 3e-13 to 3e-8)
 #define FOCK_TOLERANCE 1e-6
 
 // reads the file given as argument and prints the HF and MP2 energies

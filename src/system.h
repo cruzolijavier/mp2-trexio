@@ -21,9 +21,6 @@ void system_close(trexio_t *file);
 // allocates h_core and mo_energy; release them with system_free
 mp2_system_t system_read(trexio_t *file);
 
-// 1 if every virtual MO is above every occupied MO, so that all the MP2
-// denominators e_i + e_j - e_a - e_b are negative; 0 otherwise
-int system_orbitals_ordered(const mp2_system_t *sys);
 void system_free(mp2_system_t *sys);
 
 #endif

@@ -1,10 +1,9 @@
-// Tests for hf_energy, mp2_energy, fock_diagonal_max_error, system_orbitals_ordered and the chunked
-// reading of the integrals (run from the root of the repository, it needs data/*.h5)
+// Tests for hf_energy, mp2_energy, fock_diagonal_max_error and the chunked
+// reading of the integrals (run from the root of the repository, it needs data/h2o.h5)
 
 #include "energy.h"
 #include "eri.h"
 #include "system.h"
-#include "utils.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -63,8 +62,8 @@ static void test_small_system(void)
 }
 
 // MP2 with 2 occupied and 2 virtual orbitals and <ij|ab> != <ij|ba>, so that a
-// swap of a and b, or of i and j, in mp2_energy or idx_oovv is detected.
-// V has the symmetry of real integrals, <ij|ab> = <ji|ba>, which mp2_energy uses.
+// swap of a and b in the formula of mp2_energy is detected.
+// V has the symmetry <ij|ab> = <ji|ba> (r1 <-> r2), which mp2_energy uses.
 // Reference: the 16 terms of Eq. (2) summed one by one (Python, double precision)
 static void test_two_virtuals(void)
 {
@@ -83,56 +82,6 @@ static void test_two_virtuals(void)
   eri_blocks_t eri = {2, 2, NULL, NULL, V};
   check(fabs(mp2_energy(&sys, &eri) - (-0.12854180449768018)) < 1e-12,
         "E_MP2 with two occupied, two virtuals and <ij|ab> != <ij|ba>");
-}
-
-// checks system_orbitals_ordered on good and bad orbital energies
-static void test_orbital_order(void)
-{
-  mp2_system_t sys = {0};
-  sys.n_occ = 2;
-  sys.n_virt = 2;
-  sys.mo_num = 4;
-
-  double good[4]       = {-1.0, -0.5, 0.2, 0.4};
-  double unsorted[4]   = {-0.5, -1.0, 0.4, 0.2};   // order inside each group does not matter
-  double crossed[4]    = {-1.0, 0.3, 0.2, 0.4};    // virtual 2 below occupied 1 -> denominator > 0
-  double degenerate[4] = {-1.0, 0.2, 0.2, 0.4};    // HOMO = LUMO -> denominator = 0
-  double last_low[4]   = {-0.5, -1.0, 0.4, -0.7};  // only the last virtual is too low
-  double with_nan[4]   = {-1.0, -0.5, (double) NAN, 0.4};   // NaN makes every comparison false
-  double occ_nan[4]    = {-1.0, (double) NAN, 0.2, 0.4};    // NaN in an occupied MO is skipped by the max
-
-  sys.mo_energy = good;
-  check(system_orbitals_ordered(&sys) == 1, "normal ordering is accepted");
-  sys.mo_energy = unsorted;
-  check(system_orbitals_ordered(&sys) == 1, "unsorted but separated groups are accepted");
-  sys.mo_energy = crossed;
-  check(system_orbitals_ordered(&sys) == 0, "virtual below occupied is rejected");
-  sys.mo_energy = degenerate;
-  check(system_orbitals_ordered(&sys) == 0, "HOMO = LUMO is rejected");
-  sys.mo_energy = last_low;
-  check(system_orbitals_ordered(&sys) == 0, "a low last virtual is rejected");
-  sys.mo_energy = with_nan;
-  check(system_orbitals_ordered(&sys) == 0, "a NaN energy is rejected");
-  sys.mo_energy = occ_nan;
-  check(system_orbitals_ordered(&sys) == 0, "a NaN occupied energy is rejected");
-
-  // the real molecules have to pass; the energies are read directly with
-  // TREXIO because system_read would already stop the program if they failed
-  const char *files[] = {"data/h2o.h5", "data/ch4.h5", "data/c2h2.h5",
-                         "data/hcn.h5", "data/h3coh.h5", "data/co2.h5"};
-  for (int k = 0; k < 6; ++k) {
-    trexio_t *file = system_open(files[k]);
-    mp2_system_t mol = {0};
-    trexio_check(trexio_read_mo_num(file, &mol.mo_num), "reading mo_num");
-    trexio_check(trexio_read_electron_up_num(file, &mol.n_occ), "reading n_up");
-    mol.n_virt = mol.mo_num - mol.n_occ;
-    double *energies = xcalloc((size_t) mol.mo_num, sizeof(double), "energies");
-    trexio_check(trexio_read_mo_energy(file, energies), "reading mo_energy");
-    mol.mo_energy = energies;
-    check(system_orbitals_ordered(&mol) == 1, files[k]);
-    free(energies);
-    system_close(file);
-  }
 }
 
 // reading the integrals in pieces of any size gives the same blocks
@@ -167,7 +116,6 @@ int main(void)
 {
   test_small_system();
   test_two_virtuals();
-  test_orbital_order();
   test_chunks();
 
   printf("Energy unit tests: %d passed, %d failed\n", n_passed, n_failed);

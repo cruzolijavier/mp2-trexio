@@ -4,7 +4,7 @@
 It reads the TREXIO/HDF5 file directly with h5py, builds the FULL tensor
 <pq|rs> (physicists' notation) from the 8 permutations of every stored
 integral and computes E_HF and E_MP2 with numpy.einsum.
-It was used to obtain the 10-digit references of tests/reference.dat.
+It was used to obtain the references with 12 decimals of tests/reference.dat.
 
 Usage (from the root of the repository):
     python3 tests/reference_numpy.py data/*.h5

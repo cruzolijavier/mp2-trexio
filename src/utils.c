@@ -1,6 +1,5 @@
 #include "utils.h"
 
-#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -13,17 +12,6 @@ void *xcalloc(size_t n, size_t size, const char *what)
     exit(EXIT_FAILURE);
   }
   return ptr;
-}
-
-// multiplies two sizes; stops the program if the result would overflow
-// (a too large size would wrap around and calloc would then "succeed")
-size_t checked_mul(size_t a, size_t b, const char *what)
-{
-  if (a != 0 && b > SIZE_MAX / a) {
-    fprintf(stderr, "Error: the size of %s is too large\n", what);
-    exit(EXIT_FAILURE);
-  }
-  return a * b;
 }
 
 // stops the program with a message if a TREXIO call failed

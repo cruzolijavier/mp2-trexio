@@ -2,7 +2,6 @@
 #include "utils.h"
 
 #include <inttypes.h>
-#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -61,42 +60,7 @@ mp2_system_t system_read(trexio_t *file)
                "reading h_core");
   trexio_check(trexio_read_mo_energy(file, sys.mo_energy), "reading mo_energy");
 
-  for (int32_t p = 0; p < sys.mo_num; ++p) {
-    if (!isfinite(sys.mo_energy[p])) {
-      fprintf(stderr, "Error: the energy of MO %" PRId32 " is not a finite number\n", p);
-      exit(EXIT_FAILURE);
-    }
-  }
-  if (!system_orbitals_ordered(&sys)) {
-    fprintf(stderr, "Error: some virtual MO is not above all the occupied MOs\n"
-                    "(the MP2 denominators would not all be negative)\n");
-    exit(EXIT_FAILURE);
-  }
-
   return sys;
-}
-
-// returns 1 if all virtual MOs are above all occupied MOs (MP2 denominators < 0)
-int system_orbitals_ordered(const mp2_system_t *sys)
-{
-  if (sys->n_occ <= 0 || sys->n_occ > sys->mo_num) {
-    return 0;
-  }
-
-  // a NaN or infinite energy would make all the comparisons below false
-  for (int32_t p = 0; p < sys->mo_num; ++p) {
-    if (!isfinite(sys->mo_energy[p])) return 0;
-  }
-
-  // highest occupied energy (HOMO); every virtual must be above it
-  double homo = sys->mo_energy[0];
-  for (int32_t i = 1; i < sys->n_occ; ++i) {
-    if (sys->mo_energy[i] > homo) homo = sys->mo_energy[i];
-  }
-  for (int32_t a = sys->n_occ; a < sys->mo_num; ++a) {
-    if (!(sys->mo_energy[a] > homo)) return 0;
-  }
-  return 1;
 }
 
 // frees the arrays of the system
@@ -104,6 +68,4 @@ void system_free(mp2_system_t *sys)
 {
   free(sys->h_core);
   free(sys->mo_energy);
-  sys->h_core = NULL;
-  sys->mo_energy = NULL;
 }

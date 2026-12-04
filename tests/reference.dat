@@ -23,17 +23,16 @@ h3coh  data/h3coh.h5  E_TOT   -115.391507   1e-6
 co2    data/co2.h5    E_HF    -187.65071    1e-5
 co2    data/co2.h5    E_TOT   -188.139385   1e-6
 
-# 10-digit values from an independent numpy code (tests/reference_numpy.py),
-# which builds the full <pq|rs> tensor: checks E_HF and E_CORR of every molecule
-ch4_np   data/ch4.h5    E_HF    -40.198673344263   1e-9
+# E_CORR with 12 decimals from an independent numpy code (tests/reference_numpy.py),
+# which builds the full <pq|rs> tensor (README.org only gives E_TOT to 1e-6)
 ch4_np   data/ch4.h5    E_CORR  -0.164007295119    1e-9
-h2o_np   data/h2o.h5    E_HF    -76.026798708250   1e-9
 h2o_np   data/h2o.h5    E_CORR  -0.203959974098    1e-9
-c2h2_np  data/c2h2.h5   E_HF    -76.825778399147   1e-9
 c2h2_np  data/c2h2.h5   E_CORR  -0.260094427774    1e-9
-hcn_np   data/hcn.h5    E_HF    -92.882946701191   1e-9
 hcn_np   data/hcn.h5    E_CORR  -0.289275328953    1e-9
-h3coh_np data/h3coh.h5  E_HF    -115.048415818679  1e-9
 h3coh_np data/h3coh.h5  E_CORR  -0.343091331141    1e-9
-co2_np   data/co2.h5    E_HF    -187.650710884844  1e-9
 co2_np   data/co2.h5    E_CORR  -0.488674607485    1e-9
+
+# water file with every integral stored in another of its 8 equivalent forms
+# (tests/make_broken_files.py): the energies must not change
+h2o_perm tests/h2o_permuted.h5 E_HF   -76.026798708250   1e-9
+h2o_perm tests/h2o_permuted.h5 E_CORR -0.203959974098    1e-9

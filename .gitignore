@@ -5,9 +5,8 @@ bin/
 *.a
 *.so
 
-# Test outputs
-test-results/
-outputs/
+# Python
+__pycache__/
 
 # Editors / OS
 .vscode/

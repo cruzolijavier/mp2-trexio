@@ -29,10 +29,10 @@ double hf_energy(const mp2_system_t *sys, const eri_blocks_t *eri)
 // MP2 correlation energy
 //
 // Two ideas of the course are used in the loops:
-//  * stride 1: <ij|ba> is read as <ji|ab> (same value for real orbitals), so
+//  * stride 1: <ij|ba> is read as <ji|ab> (same value, r1 <-> r2), so
 //    both integrals are read contiguously in the innermost loop over b;
 //  * avoid recomputation: the (j,i,b,a) term is equal to the (i,j,a,b) term,
-//    so only j <= i is summed, with a weight 2 when j < i (half the divisions).
+//    so only j <= i is summed, with a weight 2 when j < i (about half the divisions).
 double mp2_energy(const mp2_system_t *sys, const eri_blocks_t *eri)
 {
   const int32_t no = sys->n_occ;

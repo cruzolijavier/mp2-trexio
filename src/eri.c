@@ -6,12 +6,11 @@
 #include <stdlib.h>
 #include <string.h>
 
-// gives the different ways of writing <ij|kl> (up to 8) and how many there are
-int eri_unique_permutations(int32_t i, int32_t j, int32_t k, int32_t l,
-                            int32_t perm[8][4])
+// writes the 8 equivalent ways of writing <ij|kl> (the list of the statement)
+void eri_all_permutations(int32_t i, int32_t j, int32_t k, int32_t l,
+                          int32_t all[8][4])
 {
-  // the 8 equivalent ways of writing <ij|kl>
-  const int32_t all[8][4] = {
+  const int32_t table[8][4] = {
     {i, j, k, l},
     {i, l, k, j},
     {k, l, i, j},
@@ -21,24 +20,7 @@ int eri_unique_permutations(int32_t i, int32_t j, int32_t k, int32_t l,
     {l, k, j, i},
     {j, k, l, i}
   };
-
-  // keep only the different ones (some repeat when indices are equal)
-  // memcmp compares two pieces of memory, memcpy copies them (standard C)
-  int n = 0;
-  for (int p = 0; p < 8; ++p) {
-    int repeated = 0;
-    for (int q = 0; q < n; ++q) {
-      if (memcmp(all[p], perm[q], sizeof(all[p])) == 0) {
-        repeated = 1;
-        break;
-      }
-    }
-    if (!repeated) {
-      memcpy(perm[n], all[p], sizeof(all[p]));
-      n++;
-    }
-  }
-  return n;
+  memcpy(all, table, sizeof(table));
 }
 
 // saves <pq|rs> in J, K or V if it is one of the integrals we need
@@ -68,12 +50,6 @@ static void store_integral(eri_blocks_t *b, int32_t p, int32_t q,   // b means t
 eri_blocks_t eri_read_blocks(trexio_t *file, int32_t n_occ, int32_t mo_num,
                              int64_t chunk_size)
 {
-  if (n_occ <= 0 || n_occ > mo_num) {
-    fprintf(stderr, "Error: n_occ=%" PRId32 " does not fit in mo_num=%" PRId32 "\n",
-            n_occ, mo_num);
-    exit(EXIT_FAILURE);
-  }
-
   eri_blocks_t b = {0};
   b.n_occ  = n_occ;
   b.n_virt = mo_num - n_occ;
@@ -83,16 +59,19 @@ eri_blocks_t eri_read_blocks(trexio_t *file, int32_t n_occ, int32_t mo_num,
   const size_t nv  = (size_t) b.n_virt;   // nv means number of virtual orbitals
   b.J = xcalloc(nmo * no, sizeof(double), "J");
   b.K = xcalloc(nmo * no, sizeof(double), "K");
-  // no*no*nv*nv can overflow size_t for very large systems: check it first
-  b.V = xcalloc(checked_mul(checked_mul(no * no, nv, "V"), nv, "V"),
-                sizeof(double), "V");
+  b.V = xcalloc(no * no * nv * nv, sizeof(double), "V");
 
   int64_t n_integrals = 0;
   trexio_check(trexio_read_mo_2e_int_eri_size(file, &n_integrals),
                "reading the number of integrals");
 
+  if (n_integrals <= 0) {
+    fprintf(stderr, "Error: the file has no two-electron integrals\n");
+    exit(EXIT_FAILURE);
+  }
+
   if (chunk_size <= 0 || chunk_size > n_integrals) {
-    chunk_size = n_integrals > 0 ? n_integrals : 1;
+    chunk_size = n_integrals;
   }
 
   int32_t *index = xcalloc(4 * (size_t) chunk_size, sizeof(int32_t), "index");
@@ -102,6 +81,10 @@ eri_blocks_t eri_read_blocks(trexio_t *file, int32_t n_occ, int32_t mo_num,
   int64_t offset = 0;
   while (offset < n_integrals) {
     int64_t buffer_size = chunk_size;  // after the call, how many were read
+    // -1 in every index before reading: if the file has fewer indices than
+    // values, TREXIO leaves the end of the buffer as it was, and the indices of
+    // the previous piece would be used again without any error
+    memset(index, 0xFF, 4 * (size_t) chunk_size * sizeof(int32_t));
     // rc means return code
     trexio_exit_code rc = trexio_read_mo_2e_int_eri(file, offset, &buffer_size,
                                                     index, value);
@@ -119,8 +102,9 @@ eri_blocks_t eri_read_blocks(trexio_t *file, int32_t n_occ, int32_t mo_num,
       for (int k = 0; k < 4; ++k) {
         if (ix[k] < 0 || ix[k] >= mo_num) {
           fprintf(stderr, "Error: index %" PRId32 " of integral %" PRId64
-                  " is out of range (mo_num=%" PRId32 ")\n",
-                  ix[k], offset + n, mo_num);
+                  " is out of range (mo_num=%" PRId32 ")%s\n",
+                  ix[k], offset + n, mo_num,
+                  ix[k] == -1 ? ": the file has fewer indices than values" : "");
           exit(EXIT_FAILURE);
         }
       }
@@ -132,12 +116,9 @@ eri_blocks_t eri_read_blocks(trexio_t *file, int32_t n_occ, int32_t mo_num,
 
       // the 8 ways of writing <ij|kl>; when some indices are equal, some of
       // them are the same element, which is simply written twice with the same
-      // value (cheaper than removing the repeated ones, see doc/theory.md)
-      const int32_t i = ix[0], j = ix[1], k = ix[2], l = ix[3];
-      const int32_t perm[8][4] = {
-        {i, j, k, l}, {i, l, k, j}, {k, l, i, j}, {k, j, i, l},
-        {j, i, l, k}, {l, i, j, k}, {l, k, j, i}, {j, k, l, i}
-      };
+      // value (cheaper than removing the repeated ones)
+      int32_t perm[8][4];
+      eri_all_permutations(ix[0], ix[1], ix[2], ix[3], perm);
       for (int p = 0; p < 8; ++p) {
         store_integral(&b, perm[p][0], perm[p][1], perm[p][2], perm[p][3],
                        value[n]);
@@ -157,16 +138,6 @@ eri_blocks_t eri_read_blocks(trexio_t *file, int32_t n_occ, int32_t mo_num,
     exit(EXIT_FAILURE);
   }
 
-  // <ii|ii> is the repulsion of an orbital with itself, always > 0;
-  // if it is not, the integrals of the file are not consistent
-  for (int32_t i = 0; i < n_occ; ++i) {
-    if (!(b.J[idx_jk(n_occ, i, i)] > 0.0)) {
-      fprintf(stderr, "Error: <%" PRId32 " %" PRId32 "|%" PRId32 " %" PRId32
-              "> is not positive, the integrals are not consistent\n", i, i, i, i);
-      exit(EXIT_FAILURE);
-    }
-  }
-
   free(index);
   free(value);
   return b;
@@ -178,7 +149,4 @@ void eri_free(eri_blocks_t *b)
   free(b->J);
   free(b->K);
   free(b->V);
-  b->J = NULL;
-  b->K = NULL;
-  b->V = NULL;
 }

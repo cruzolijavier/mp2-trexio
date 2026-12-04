@@ -6,6 +6,7 @@
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #define N 6  // orbitals of the fake tensor
 
@@ -21,6 +22,33 @@ static void check(int ok, const char *msg)
     n_failed++;
     fprintf(stderr, "FAIL: %s\n", msg);
   }
+}
+
+// gives the different ways of writing <ij|kl> (up to 8) and how many there are;
+// built on eri_all_permutations, the table used to read the file
+static int eri_unique_permutations(int32_t i, int32_t j, int32_t k, int32_t l,
+                                   int32_t perm[8][4])
+{
+  int32_t all[8][4];
+  eri_all_permutations(i, j, k, l, all);
+
+  // keep only the different ones (some repeat when indices are equal)
+  // memcmp compares two pieces of memory, memcpy copies them (standard C)
+  int n = 0;
+  for (int p = 0; p < 8; ++p) {
+    int repeated = 0;
+    for (int q = 0; q < n; ++q) {
+      if (memcmp(all[p], perm[q], sizeof(all[p])) == 0) {
+        repeated = 1;
+        break;
+      }
+    }
+    if (!repeated) {
+      memcpy(perm[n], all[p], sizeof(all[p]));
+      n++;
+    }
+  }
+  return n;
 }
 
 // number of permutations when some indices are equal

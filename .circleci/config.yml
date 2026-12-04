@@ -1,92 +1,32 @@
 # Builds the code and runs the tests on every push
-
 version: 2.1
-
-executors:
-  ubuntu:
-    docker:
-      - image: cimg/base:2024.02
-    resource_class: medium
-    environment:
-      TREXIO_VERSION: "2.6.1"
-      TREXIO_PREFIX: /home/circleci/trexio
-      CFLAGS: "-O2 -g -Werror"
-
-commands:
-  install-dependencies:
-    steps:
-      - run:
-          name: Install HDF5
-          command: |
-            sudo apt-get update -q
-            sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q libhdf5-dev gfortran pkg-config valgrind
-      - restore_cache:
-          keys:
-            # the key changes with this file, so a new image or TREXIO version rebuilds it
-            - trexio-v1-{{ arch }}-{{ checksum ".circleci/config.yml" }}
-      - run:
-          name: Install TREXIO
-          command: |
-            if [ -f "$TREXIO_PREFIX/include/trexio.h" ]; then
-              echo "TREXIO restored from cache"
-              exit 0
-            fi
-            unset CFLAGS   # -Werror is only for our code
-            cd /tmp
-            curl -sSL -o trexio.tar.gz \
-              "https://github.com/TREX-CoE/trexio/releases/download/v${TREXIO_VERSION}/trexio-${TREXIO_VERSION}.tar.gz"
-            tar -zxf trexio.tar.gz
-            cd "trexio-${TREXIO_VERSION}"
-            ./configure --prefix="$TREXIO_PREFIX"
-            make -j2   # the medium resource class has 2 vCPUs
-            make install
-      - save_cache:
-          key: trexio-v1-{{ arch }}-{{ checksum ".circleci/config.yml" }}
-          paths:
-            - /home/circleci/trexio
 
 jobs:
   build-and-test:
-    executor: ubuntu
+    docker:
+      - image: cimg/base:2024.02
     steps:
       - checkout
-      - install-dependencies
       - run:
-          name: Compile
-          command: make
-      - run:
-          name: Unit tests
-          command: make unit-test
-      - run:
-          name: Energies of the 6 molecules
+          name: Install HDF5, valgrind and TREXIO 2.6.1
           command: |
-            mkdir -p test-results
-            JUNIT_DIR=test-results make regression-test
+            sudo apt-get update
+            sudo apt-get install -y libhdf5-dev gfortran pkg-config valgrind
+            curl -sSL https://github.com/TREX-CoE/trexio/releases/download/v2.6.1/trexio-2.6.1.tar.gz | tar -xz -C /tmp
+            cd /tmp/trexio-2.6.1 && ./configure && make -j2 && sudo make install
       - run:
-          name: Save outputs
-          when: always
+          name: Build (warnings are errors)
           command: |
-            mkdir -p outputs
-            for f in data/*.h5; do
-              ./bin/mp2 "$f" > "outputs/$(basename "$f" .h5).out" 2>&1 || true
-            done
-      - store_test_results:
-          path: test-results
-      - store_artifacts:
-          path: outputs
-          destination: outputs
-
-  memcheck:
-    executor: ubuntu
-    steps:
-      - checkout
-      - install-dependencies
+            gcc --version
+            make CFLAGS="-O2 -g -Werror"
+      - run:
+          name: Tests
+          command: make test CFLAGS="-O2 -g -Werror"
       - run:
           name: Valgrind
           command: make memcheck
 
 workflows:
-  build-test:
+  build-and-test:
     jobs:
       - build-and-test
-      - memcheck

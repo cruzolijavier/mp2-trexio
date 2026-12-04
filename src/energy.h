@@ -11,8 +11,9 @@ double hf_energy(const mp2_system_t *sys, const eri_blocks_t *eri);
 double mp2_energy(const mp2_system_t *sys, const eri_blocks_t *eri);
 
 // largest |F_pp - e_p|, with F_pp = h_pp + sum_k (2<pk|pk> - <pk|kp>) (k occupied).
-// It is ~0 only if the MOs are the canonical HF orbitals of this occupation and
-// the integrals are in physicists' notation: the assumptions of Eq. (2)
+// It is ~0 if the MOs are the canonical HF orbitals of this occupation and the
+// integrals are in physicists' notation (a necessary condition: only the diagonal
+// of F is checked, not the off-diagonal elements)
 double fock_diagonal_max_error(const mp2_system_t *sys, const eri_blocks_t *eri);
 
 #endif
