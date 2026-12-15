@@ -6,7 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-// writes the 8 equivalent ways of writing <ij|kl> (the list of the statement)
+// writes the 8 equivalent ways of writing <ij|kl>
 void eri_all_permutations(int32_t i, int32_t j, int32_t k, int32_t l,
                           int32_t all[8][4])
 {
@@ -34,7 +34,7 @@ static void store_integral(eri_blocks_t *b, int32_t p, int32_t q,
     return;
   }
 
-  // two separate ifs: when p == q, <pp|pp> is both J and K
+  // two separate ifs. When p == q, <pp|pp> is both J and K
   if (r == p && s == q) {
     b->J[idx_jk(no, p, q)] = value;
   }
@@ -82,8 +82,7 @@ eri_blocks_t eri_read_blocks(trexio_t *file, int32_t n_occ, int32_t mo_num,
   while (offset < n_integrals) {
     int64_t buffer_size = chunk_size;  // after the call, how many were read
     // fill with -1: if the file has fewer indices than values, TREXIO leaves
-    // the rest of the buffer untouched and old indices (zeros, or those of the
-    // previous piece) would be used without any error
+    // the rest of the buffer untouched and old indices would be used without any error
     memset(index, 0xFF, 4 * (size_t) chunk_size * sizeof(int32_t));
     trexio_exit_code rc = trexio_read_mo_2e_int_eri(file, offset, &buffer_size,
                                                     index, value);
@@ -107,7 +106,7 @@ eri_blocks_t eri_read_blocks(trexio_t *file, int32_t n_occ, int32_t mo_num,
           exit(EXIT_FAILURE);
         }
       }
-      // J, K and V need at least 2 occupied indices, so skip the others early
+      // J, K and V need at least 2 occupied indices
       const int n_occ_idx = (ix[0] < n_occ) + (ix[1] < n_occ) + (ix[2] < n_occ) + (ix[3] < n_occ);
       if (n_occ_idx < 2) {
         continue;
@@ -115,7 +114,7 @@ eri_blocks_t eri_read_blocks(trexio_t *file, int32_t n_occ, int32_t mo_num,
 
       // the 8 ways of writing <ij|kl>; when some indices are equal, some of
       // them are the same element, which is simply written twice with the same
-      // value (cheaper than removing the repeated ones)
+      // value
       int32_t perm[8][4];
       eri_all_permutations(ix[0], ix[1], ix[2], ix[3], perm);
       for (int p = 0; p < 8; ++p) {
