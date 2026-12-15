@@ -8,7 +8,7 @@
 #include <stdlib.h>
 
 // how many integrals we read from the file at once
-#define ERI_CHUNK_SIZE 100000    // ERI refers to Electron Repulsion Integrals
+#define ERI_CHUNK_SIZE 100000
 
 // largest |F_pp - e_p| accepted (the 6 files give 3e-13 to 3e-8)
 #define FOCK_TOLERANCE 1e-6
@@ -42,9 +42,9 @@ int main(int argc, char **argv)
   // integrals must have the MO energies on its diagonal
   const double fock_error = fock_diagonal_max_error(&sys, &eri);
   if (fock_error > FOCK_TOLERANCE) {
-    fprintf(stderr, "Error: max |F_pp - e_p| = %.2e: the MOs are not the canonical HF\n"
-                    "orbitals of this occupation, so the MP2 formula does not apply\n",
-            fock_error);
+    fprintf(stderr, "Error: max |F_pp - e_p| = %.2e > %.0e: the MOs are not canonical HF\n"
+                    "orbitals, so the MP2 formula does not apply (E(HF) = %.10f is still valid)\n",
+            fock_error, FOCK_TOLERANCE, e_hf);
     eri_free(&eri);
     system_free(&sys);
     return EXIT_FAILURE;
@@ -57,7 +57,7 @@ int main(int argc, char **argv)
   printf("max|F_pp - e_p| : %.1e\n", fock_error);
   printf("E(NN)           = %18.10f\n", sys.e_nn);
   printf("E(HF)           = %18.10f\n", e_hf);
-  printf("E(MP2) corr.    = %18.10f\n", e_mp2);   // corr. means correlation energy
+  printf("E(MP2) corr.    = %18.10f\n", e_mp2);
   printf("E(HF+MP2)       = %18.10f\n", e_hf + e_mp2);
 
   eri_free(&eri);

@@ -24,10 +24,10 @@ void eri_all_permutations(int32_t i, int32_t j, int32_t k, int32_t l,
 }
 
 // saves <pq|rs> in J, K or V if it is one of the integrals we need
-static void store_integral(eri_blocks_t *b, int32_t p, int32_t q,   // b means the blocks J, K and V
+static void store_integral(eri_blocks_t *b, int32_t p, int32_t q,
                            int32_t r, int32_t s, double value)
 {
-  const int32_t no = b->n_occ;   // no means number of occupied orbitals
+  const int32_t no = b->n_occ;
 
   // all the blocks have an occupied orbital in the second position
   if (q >= no) {
@@ -56,7 +56,7 @@ eri_blocks_t eri_read_blocks(trexio_t *file, int32_t n_occ, int32_t mo_num,
 
   const size_t nmo = (size_t) mo_num;
   const size_t no  = (size_t) b.n_occ;
-  const size_t nv  = (size_t) b.n_virt;   // nv means number of virtual orbitals
+  const size_t nv  = (size_t) b.n_virt;
   b.J = xcalloc(nmo * no, sizeof(double), "J");
   b.K = xcalloc(nmo * no, sizeof(double), "K");
   b.V = xcalloc(no * no * nv * nv, sizeof(double), "V");
@@ -81,14 +81,13 @@ eri_blocks_t eri_read_blocks(trexio_t *file, int32_t n_occ, int32_t mo_num,
   int64_t offset = 0;
   while (offset < n_integrals) {
     int64_t buffer_size = chunk_size;  // after the call, how many were read
-    // -1 in every index before reading: if the file has fewer indices than
-    // values, TREXIO leaves the end of the buffer as it was, and the indices of
-    // the previous piece would be used again without any error
+    // fill with -1: if the file has fewer indices than values, TREXIO leaves
+    // the rest of the buffer untouched and old indices (zeros, or those of the
+    // previous piece) would be used without any error
     memset(index, 0xFF, 4 * (size_t) chunk_size * sizeof(int32_t));
-    // rc means return code
     trexio_exit_code rc = trexio_read_mo_2e_int_eri(file, offset, &buffer_size,
                                                     index, value);
-    // TREXIO_END means we reached the end of the file
+    // TREXIO_END: last piece of the file
     if (rc != TREXIO_SUCCESS && rc != TREXIO_END) {
       trexio_check(rc, "reading the integrals");
     }
@@ -132,7 +131,6 @@ eri_blocks_t eri_read_blocks(trexio_t *file, int32_t n_occ, int32_t mo_num,
   }
 
   if (offset != n_integrals) {
-    // PRId64 is the printf format of an int64_t
     fprintf(stderr, "Error: read %" PRId64 " integrals, expected %" PRId64 "\n",
             offset, n_integrals);
     exit(EXIT_FAILURE);

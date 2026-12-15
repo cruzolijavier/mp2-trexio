@@ -5,8 +5,8 @@
 // Hartree-Fock energy
 double hf_energy(const mp2_system_t *sys, const eri_blocks_t *eri)
 {
-  const int32_t no = sys->n_occ;     // no means number of occupied orbitals
-  const size_t nmo = (size_t) sys->mo_num;   // nmo means number of MOs
+  const int32_t no = sys->n_occ;
+  const size_t nmo = (size_t) sys->mo_num;
 
   // one-electron part
   double one_e = 0.0;
@@ -36,14 +36,14 @@ double hf_energy(const mp2_system_t *sys, const eri_blocks_t *eri)
 double mp2_energy(const mp2_system_t *sys, const eri_blocks_t *eri)
 {
   const int32_t no = sys->n_occ;
-  const int32_t nv = sys->n_virt;     // nv means number of virtual orbitals
-  const double *e = sys->mo_energy;   // e refers to orbital energies
+  const int32_t nv = sys->n_virt;
+  const double *e = sys->mo_energy;
   const double *e_virt = e + no;      // virtual orbital a has energy e_virt[a]
 
   double e_mp2 = 0.0;
   for (int32_t i = 0; i < no; ++i) {
     for (int32_t j = 0; j <= i; ++j) {
-      const double w = (i == j) ? 1.0 : 2.0;                         // w means weight
+      const double w = (i == j) ? 1.0 : 2.0;
       const double *v_ij = &eri->V[idx_oovv(no, nv, i, j, 0, 0)];   // <ij|ab> for all a,b
       const double *v_ji = &eri->V[idx_oovv(no, nv, j, i, 0, 0)];   // <ji|ab> = <ij|ba>
       for (int32_t a = 0; a < nv; ++a) {

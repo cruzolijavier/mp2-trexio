@@ -15,43 +15,16 @@ Where things are:
 
 ## How to run the code
 
-### What you need
-
-* Linux or macOS (on Windows, use WSL with Ubuntu)
-* `gcc` (or another C99 compiler), `make` and `git`
-* HDF5 development files (`libhdf5-dev` on Ubuntu, `hdf5` with Homebrew)
-* TREXIO 2.6.1, the library that reads the `.h5` files
-  (its `configure` script also asks for `gfortran`)
-* *(optional)* `valgrind`, for `make memcheck`
-
-### Steps (Ubuntu / WSL)
-
-Run these commands from the folder where you want to keep the code.
+Needs a C99 compiler, `make`, HDF5 and TREXIO 2.6.1 (full steps, also for
+macOS or without sudo, in [INSTALL.md](INSTALL.md)).
 
 ```bash
-# 1. dependencies
-sudo apt update
-sudo apt install build-essential git wget libhdf5-dev gfortran pkg-config valgrind
-
-# 2. TREXIO 2.6.1 (installed in /usr/local; takes a few minutes)
-wget https://github.com/TREX-CoE/trexio/releases/download/v2.6.1/trexio-2.6.1.tar.gz
-tar -zxf trexio-2.6.1.tar.gz
-cd trexio-2.6.1 && ./configure && make && sudo make install && cd ..
-
-# 3. this repository
 git clone https://github.com/cruzolijavier/mp2-trexio.git
 cd mp2-trexio
-make                       # builds bin/mp2
-
-# 4. run it on one molecule (or any other file: ./bin/mp2 data/co2.h5)
+make                  # builds bin/mp2
 ./bin/mp2 data/h2o.h5
-
-# 5. check everything
-make test
-make memcheck              # optional: valgrind
+make test             # all tests
 ```
-
-On macOS, or without administrator rights, see [INSTALL.md](INSTALL.md).
 
 Output for water (energies in hartree):
 
@@ -67,8 +40,8 @@ E(MP2) corr.    =      -0.2039599741
 E(HF+MP2)       =     -76.2307586823
 ```
 
-`max|F_pp - e_p|` checks that the MO energies are on the diagonal of the Fock
-matrix, as the MP2 formula needs; the program stops if it is above 1e-6.
+`max|F_pp - e_p|` checks that the orbitals are canonical (needed for MP2);
+the program stops if it is above 1e-6.
 
 ## Results
 
@@ -103,20 +76,12 @@ Makefile            make, make test, make memcheck, make clean
 
 ## Tests
 
-`make test` runs the two parts (each one can also be run alone):
+`make test` runs two parts:
 
-1. `make test-results`, **does it solve the exercise?** (`tests/results/`)
-   * `test_results.c`: the 8 permutations of `<ij|kl>`, HF and MP2 on small
-     systems computed by hand, and reading the integrals in pieces;
-   * `run_energies.sh`: the energies of the 6 molecules against
-     `reference.dat` (statement, `data/README.org` and a numpy calculation),
-     and a water file with every integral stored in another of its 8 forms.
-2. `make test-checks`, **does it refuse bad data?** (`tests/checks/`)
-   * `test_checks.c`: the Fock check finds wrong orbital energies, and a zero
-     MP2 denominator or a NaN gives a non-finite energy (that the program
-     refuses to print);
-   * `run_errors.sh`: broken copies of the water file (open shell, index out
-     of range, missing indices, no integrals, NaN, non-canonical orbitals)
-     must stop the program with exit code 1 and an error message.
+1. `make test-results` (`tests/results/`): symmetry of `<ij|kl>`, small
+   systems computed by hand, and the energies of the 6 molecules.
+2. `make test-checks` (`tests/checks/`): broken copies of the water file
+   (open shell, bad indices, NaN, non-canonical orbitals...) must stop the
+   program with an error message.
 
-The modified `.h5` files are made by `python3 tests/make_test_files.py`.
+The broken files are made by `python3 tests/make_test_files.py`.

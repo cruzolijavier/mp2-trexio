@@ -30,7 +30,7 @@ tests/checks/h2o_bad_index.h5|out of range
 tests/checks/h2o_truncated_indices.h5|fewer indices than values
 tests/checks/h2o_no_integrals.h5|no two-electron integrals
 tests/checks/h2o_nan_energy.h5|not finite
-tests/checks/h2o_not_canonical.h5|not the canonical HF
+tests/checks/h2o_not_canonical.h5|not canonical HF
 EOF
 
 echo "Part 2 errors: $n_pass passed, $n_fail failed"

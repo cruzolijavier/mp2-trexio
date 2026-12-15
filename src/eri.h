@@ -1,4 +1,5 @@
-#ifndef MP2_ERI_H   // ERI means Electron Repulsion Integrals, so the two-electron integrals <ij|kl>
+// ERI = electron repulsion integrals <ij|kl>
+#ifndef MP2_ERI_H
 #define MP2_ERI_H
 
 #include <stddef.h>
@@ -13,11 +14,11 @@
 // are used to check the Fock matrix (fock_diagonal_max_error in energy.h).
 // Ownership: eri_read_blocks allocates the arrays, eri_free releases them.
 typedef struct {
-  int32_t n_occ;    // occ means occupied orbitals
-  int32_t n_virt;   // virt means virtual (empty) orbitals
-  double *J;        // J means Coulomb integrals <pk|pk>, mo_num x n_occ
-  double *K;        // K means exchange integrals <pk|kp>, mo_num x n_occ
-  double *V;        // V means the integrals <ij|ab> used in MP2
+  int32_t n_occ;    // number of occupied orbitals
+  int32_t n_virt;   // number of virtual orbitals
+  double *J;        // Coulomb <pk|pk>, mo_num x n_occ
+  double *K;        // exchange <pk|kp>, mo_num x n_occ
+  double *V;        // <ij|ab>, used in MP2
 } eri_blocks_t;
 
 // position of (p,k) in J and K (k occupied)
@@ -26,8 +27,7 @@ static inline size_t idx_jk(int32_t n_occ, int32_t p, int32_t k)
   return (size_t) p * (size_t) n_occ + (size_t) k;
 }
 
-// position of (i,j,a,b) in V
-// oovv means occupied-occupied-virtual-virtual
+// position of (i,j,a,b) in V (oovv = occ-occ-virt-virt)
 static inline size_t idx_oovv(int32_t n_occ, int32_t n_virt,
                               int32_t i, int32_t j, int32_t a, int32_t b)
 {

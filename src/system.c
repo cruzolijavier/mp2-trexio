@@ -8,7 +8,7 @@
 // opens the TREXIO file for reading
 trexio_t *system_open(const char *filename)
 {
-  trexio_exit_code rc;   // rc means return code
+  trexio_exit_code rc;
   trexio_t *file = trexio_open(filename, 'r', TREXIO_AUTO, &rc);
   if (file == NULL || rc != TREXIO_SUCCESS) {
     fprintf(stderr, "Error: cannot open '%s' (%s)\n", filename,
