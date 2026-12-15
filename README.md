@@ -5,6 +5,7 @@
 Homework of the TCCM course (A. Scemama). The program reads the integrals
 of a closed-shell molecule from a TREXIO file and computes the Hartree-Fock
 energy and the MP2 correlation energy (Eqs. 1 and 2 of the statement).
+Documentation: https://mp2-trexio.readthedocs.io
 
 Where things are:
 
@@ -66,11 +67,14 @@ src/system.c/.h     reads E_NN, number of electrons, h_core, MO energies
 src/eri.c/.h        reads the two-electron integrals (8-fold symmetry)
 src/energy.c/.h     HF and MP2 formulas, Fock diagonal check
 src/utils.c/.h      allocation and TREXIO error checks
-tests/             run_tests.sh, reference energies, test files
+tests/              run_tests.sh, reference energies, test files
 data/               TREXIO files and reference energies (from the course)
-doc/theory.md       notes on the formulas, the symmetry and the memory
+doc/                theory and results (published on Read the Docs)
 Makefile            make, make test, make memcheck, make clean
+INSTALL.md          how to install, compile and run
+AUTHORS, LICENSE    authors (and use of AI), MIT license
 .circleci/          CircleCI: build, tests and valgrind on every push
+mkdocs.yml, .readthedocs.yaml   configuration of the documentation site
 ```
 
 ## Tests
