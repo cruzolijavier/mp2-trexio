@@ -81,7 +81,7 @@ The reading is done by TREXIO/HDF5 and is sequential. Not worth it here.
 
 ## 9. Validation
 
-See `README.md` (Tests). Two checks in the program itself:
+Tests: see `README.md`. Two checks in the program itself:
 
 * **Fock check**: $F_{pp} = h_{pp} + \sum_k (2\langle pk|pk\rangle - \langle pk|kp\rangle)$
   must equal $\epsilon_p$ within $10^{-6}$, otherwise the orbitals are not

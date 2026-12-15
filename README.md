@@ -66,8 +66,7 @@ src/system.c/.h     reads E_NN, number of electrons, h_core, MO energies
 src/eri.c/.h        reads the two-electron integrals (8-fold symmetry)
 src/energy.c/.h     HF and MP2 formulas, Fock diagonal check
 src/utils.c/.h      allocation and TREXIO error checks
-tests/results/      tests part 1: does it solve the exercise
-tests/checks/       tests part 2: does it refuse bad data
+tests/             run_tests.sh, reference energies, test files
 data/               TREXIO files and reference energies (from the course)
 doc/theory.md       notes on the formulas, the symmetry and the memory
 Makefile            make, make test, make memcheck, make clean
@@ -76,12 +75,11 @@ Makefile            make, make test, make memcheck, make clean
 
 ## Tests
 
-`make test` runs two parts:
+`make test` runs `tests/run_tests.sh`, which runs the program on:
 
-1. `make test-results` (`tests/results/`): symmetry of `<ij|kl>`, small
-   systems computed by hand, and the energies of the 6 molecules.
-2. `make test-checks` (`tests/checks/`): broken copies of the water file
-   (open shell, bad indices, NaN, non-canonical orbitals...) must stop the
-   program with an error message.
+* the 6 molecules: E(HF) and E(HF+MP2) must match `data/README.org`;
+* a water file with the integrals stored in other permutations: same energies;
+* broken copies of the water file (open shell, non-canonical orbitals, NaN)
+  and a missing file: the program must stop with an error message.
 
 The broken files are made by `python3 tests/make_test_files.py`.
