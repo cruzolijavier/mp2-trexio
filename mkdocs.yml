@@ -5,6 +5,7 @@ docs_dir: doc
 nav:
   - Home: index.md
   - Theory: theory.md
+  - Results: results.md
 
 theme: readthedocs
 

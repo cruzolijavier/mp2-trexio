@@ -13,3 +13,4 @@ make test             # runs the tests
 * Installation: see `INSTALL.md` in the
   [repository](https://github.com/cruzolijavier/mp2-trexio).
 * Formulas, symmetry, memory and cost: [Theory](theory.md).
+* Energies of the 6 molecules: [Results](results.md).
