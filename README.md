@@ -5,7 +5,12 @@
 Homework of the TCCM course (A. Scemama). The program reads the integrals
 of a closed-shell molecule from a TREXIO file and computes the Hartree-Fock
 energy and the MP2 correlation energy (Eqs. 1 and 2 of the statement).
-Documentation: https://mp2-trexio.readthedocs.io
+
+The code is in a public GitHub repository that I set up for this homework:
+https://github.com/cruzolijavier/mp2-trexio. The tests run on CircleCI at
+every push, and there is a small Read the Docs site
+(https://mp2-trexio.readthedocs.io), to practise the tools of a real project.
+The GitHub page is easier to browse.
 
 Where things are:
 
