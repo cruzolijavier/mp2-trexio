@@ -12,7 +12,7 @@
 //   V[i][j][a][b] = <ij|ab>   i,j occupied, a,b virtual (a,b counted from 0)
 // HF only uses the first n_occ rows of J and K (p occupied); the other rows
 // are used to check the Fock matrix (fock_diagonal_max_error in energy.h).
-// Ownership: eri_read_blocks allocates the arrays, eri_free releases them.
+// eri_read_blocks allocates the arrays, eri_free releases them.
 typedef struct {
   int32_t n_occ;    // number of occupied orbitals
   int32_t n_virt;   // number of virtual orbitals
@@ -35,12 +35,11 @@ static inline size_t idx_oovv(int32_t n_occ, int32_t n_virt,
           + (size_t) a) * (size_t) n_virt + (size_t) b;
 }
 
-// writes the 8 equivalent ways of writing <ij|kl> (some may be equal)
+// writes the 8 equivalent ways of writing <ij|kl>
 void eri_all_permutations(int32_t i, int32_t j, int32_t k, int32_t l,
                           int32_t all[8][4]);
 
 // reads all the integrals of the file and fills J, K and V
-// (chunk_size <= 0 means read everything at once)
 eri_blocks_t eri_read_blocks(trexio_t *file, int32_t n_occ, int32_t mo_num,
                              int64_t chunk_size);
 
