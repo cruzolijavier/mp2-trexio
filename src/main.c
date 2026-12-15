@@ -30,7 +30,7 @@ int main(int argc, char **argv)
   const double e_hf  = hf_energy(&sys, &eri);
   const double e_mp2 = mp2_energy(&sys, &eri);
 
-  // a NaN in the file would give NaN energies without any other error
+  // a NaN in the file would give NaN energies
   if (!isfinite(e_hf) || !isfinite(e_mp2)) {
     fprintf(stderr, "Error: the energies are not finite numbers (NaN or Inf in the file?)\n");
     eri_free(&eri);
@@ -38,7 +38,7 @@ int main(int argc, char **argv)
     return EXIT_FAILURE;
   }
 
-  // Eq. (2) needs canonical HF orbitals: the Fock matrix built from the
+  // We need canonical HF orbitals: the Fock matrix built from the
   // integrals must have the MO energies on its diagonal
   const double fock_error = fock_diagonal_max_error(&sys, &eri);
   if (fock_error > FOCK_TOLERANCE) {
