@@ -16,7 +16,7 @@ occupied ($i,j$), the other $N_\text{virt}$ are virtual ($a,b$).
 $$E_\text{HF} = E_{NN} + 2\sum_{i} h_{ii} + \sum_{ij}\left[2J_{ij} - K_{ij}\right],
 \qquad J_{ij} = \langle ij|ij\rangle,\quad K_{ij} = \langle ij|ji\rangle$$
 
-The 2 in front of $h_{ii}$ is the two spins; exchange only acts between
+The 2 in front of $h_{ii}$ is the two spins. Exchange only acts between
 parallel spins, hence $2J - K$.
 
 ## 3. MP2 correlation energy
@@ -25,7 +25,7 @@ With canonical HF orbitals (energies $\epsilon_p$):
 
 $$E_\text{MP2} = \sum_{ij}\sum_{ab}\frac{\langle ij|ab\rangle\left[2\langle ij|ab\rangle - \langle ij|ba\rangle\right]}{\epsilon_i+\epsilon_j-\epsilon_a-\epsilon_b}$$
 
-The program checks that the orbitals are canonical (section 9).
+Note: The program also checks that the orbitals are canonical (section 9).
 
 ## 4. Permutational symmetry
 
@@ -51,7 +51,7 @@ methanol). Integrals with fewer than two occupied indices are skipped.
 ## 6. Cost and profiling
 
 MP2 is $O(N_\text{occ}^2 N_\text{virt}^2)$, HF is $O(N_\text{occ}^2)$.
-Measured with `valgrind --tool=callgrind` (instruction counts):
+Measured with `valgrind --tool=callgrind`:
 
 | Molecule | reading integrals | MP2   | HF     |
 |----------|-------------------|-------|--------|
@@ -69,8 +69,7 @@ has stride 1, and only $j \le i$ is summed (weight 2 for $j<i$).
 All MP2 terms have the same sign (negative), so there is no cancellation
 and a plain double precision sum is enough. In $E_\text{HF}$ large terms of
 opposite sign cancel, but with values of ~100 hartree the rounding error
-is ~$10^{-14}$ hartree, far below the printed digits. `-ffast-math` is not
-used because it removes the `isfinite` checks.
+is ~$10^{-14}$ hartree, far below the printed digits.
 
 ## 8. Why no OpenMP
 
