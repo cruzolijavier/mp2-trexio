@@ -1,16 +1,3 @@
-# Build products
 build/
 bin/
-*.o
-*.a
-*.so
-
-# Python
 __pycache__/
-
-# Editors / OS
-.vscode/
-.idea/
-*.swp
-.DS_Store
-Thumbs.db
