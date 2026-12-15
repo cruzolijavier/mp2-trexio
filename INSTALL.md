@@ -21,8 +21,8 @@ macOS (`valgrind` does not exist on Apple Silicon; use
 `make clean && make CFLAGS="-g -fsanitize=address" LDFLAGS=-fsanitize=address test`):
 
 ```bash
-xcode-select --install       # compiler and make
-brew install hdf5 gcc wget   # gcc gives gfortran
+xcode-select --install      
+brew install hdf5 gcc wget   
 ```
 
 ## 2. TREXIO
@@ -31,9 +31,9 @@ brew install hdf5 gcc wget   # gcc gives gfortran
 wget https://github.com/TREX-CoE/trexio/releases/download/v2.6.1/trexio-2.6.1.tar.gz
 tar -zxf trexio-2.6.1.tar.gz
 cd trexio-2.6.1
-./configure                  # or: ./configure --prefix=$HOME/.local  (no sudo)
+./configure                  
 make
-sudo make install            # into /usr/local  (or: make install)
+sudo make install            
 cd ..
 ```
 
@@ -42,7 +42,7 @@ cd ..
 ```bash
 git clone https://github.com/cruzolijavier/mp2-trexio.git
 cd mp2-trexio
-make                         # builds bin/mp2
+make                         
 ```
 
 If TREXIO is not in `/usr/local`, give its prefix to every `make` command,
@@ -56,7 +56,7 @@ make
 Run `make clean` after changing the prefix or the compiler flags. Flags can
 be given as `make CFLAGS="-O3 -march=native"`; do not use `-Ofast` or
 `-ffast-math`, which remove the NaN checks of the program. The TREXIO path is
-stored in the executable (rpath), so `LD_LIBRARY_PATH` is not needed.
+stored in the executable (rpath).
 
 ## 4. Running
 
