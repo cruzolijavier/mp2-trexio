@@ -4,8 +4,7 @@ Energies in hartree.
 
 ## 1. Notation
 
-Integrals in **physicists' notation**, as in the statement and in TREXIO
-(`mo_2e_int_eri`), for real orbitals:
+Integrals in **physicists' notation** for real orbitals:
 
 $$\langle ij|kl\rangle = \iint \phi_i(\mathbf r_1)\,\phi_j(\mathbf r_2)\,\frac{1}{|\mathbf r_1-\mathbf r_2|}\,\phi_k(\mathbf r_1)\,\phi_l(\mathbf r_2)\,d\mathbf r_1 d\mathbf r_2$$
 
