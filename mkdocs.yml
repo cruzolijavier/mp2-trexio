@@ -1,0 +1,16 @@
+site_name: mp2-trexio
+repo_url: https://github.com/cruzolijavier/mp2-trexio
+docs_dir: doc
+
+nav:
+  - Home: index.md
+  - Theory: theory.md
+
+theme: readthedocs
+
+# LaTeX formulas ($$ ... $$) with MathJax
+markdown_extensions:
+  - pymdownx.arithmatex:
+      generic: true
+extra_javascript:
+  - https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js
