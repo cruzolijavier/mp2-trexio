@@ -8,8 +8,8 @@
   `gfortran` and `pkg-config`)
 * *(optional)* `valgrind`, for `make memcheck`
 * *(optional)* `python3` with `h5py` and `numpy`, only to regenerate the test
-  files (`tests/make_broken_files.py`) or the numpy references
-  (`tests/reference_numpy.py`)
+  files (`tests/make_test_files.py`) or the numpy references
+  (`tests/results/reference_numpy.py`)
 
 Ubuntu / Debian / WSL:
 
@@ -72,8 +72,10 @@ integrals of a closed-shell system.
 ## 5. Tests
 
 ```bash
-make test        # unit tests + energies of the 6 molecules + error cases
-make memcheck    # valgrind on water and on test_energy
+make test           # both parts below
+make test-results   # part 1: energies of the 6 molecules, symmetry, small systems
+make test-checks    # part 2: Fock check, zero denominators, broken input files
+make memcheck       # valgrind on water and on the part 1 unit tests
 ```
 
 `make test` returns a non-zero exit code if any test fails.

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Regenerates the broken copies of data/h2o.h5 used by tests/run_tests.sh.
-Usage (from the root of the repository): python3 tests/make_broken_files.py
+"""Regenerates the modified copies of data/h2o.h5 used by the tests:
+tests/results/h2o_permuted.h5 (part 1) and the broken tests/checks/h2o_*.h5 (part 2).
+Usage (from the root of the repository): python3 tests/make_test_files.py
 Needs h5py and numpy (pip install h5py numpy)."""
 import shutil
 import h5py
@@ -8,8 +9,8 @@ import numpy as np
 
 SRC = "data/h2o.h5"
 
-def copy(name):
-    dst = f"tests/h2o_{name}.h5"
+def copy(name, part="checks"):
+    dst = f"tests/{part}/h2o_{name}.h5"
     shutil.copyfile(SRC, dst)
     return h5py.File(dst, "r+")
 
@@ -40,7 +41,7 @@ with copy("truncated_indices") as f:
 # every integral written in another of its 8 equivalent forms (chosen at
 # random): the energies must not change. Checks that the program uses the 8
 # permutations of the statement, whatever form the file stores
-with copy("permuted") as f:
+with copy("permuted", part="results") as f:
     d = f["mo_2e_int/mo_2e_int_eri_indices"]
     q = d[()].reshape(-1, 4)
     rng = np.random.default_rng(0)

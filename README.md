@@ -93,7 +93,8 @@ src/system.c/.h     reads E_NN, number of electrons, h_core, MO energies
 src/eri.c/.h        reads the two-electron integrals (8-fold symmetry)
 src/energy.c/.h     HF and MP2 formulas, Fock diagonal check
 src/utils.c/.h      allocation and TREXIO error checks
-tests/              unit tests, reference energies and broken input files
+tests/results/      tests part 1: does it solve the exercise
+tests/checks/       tests part 2: does it refuse bad data
 data/               TREXIO files and reference energies (from the course)
 doc/theory.md       notes on the formulas, the symmetry and the memory
 Makefile            make, make test, make memcheck, make clean
@@ -102,8 +103,20 @@ Makefile            make, make test, make memcheck, make clean
 
 ## Tests
 
-`make test` runs two unit tests (the 8 permutations of `<ij|kl>`; HF and MP2
-on small systems computed by hand) and `tests/run_tests.sh`, which compares
-the energies of the 6 molecules with `tests/reference.dat` and checks that
-broken copies of the water file stop the program with an error. Details in
-[doc/theory.md](doc/theory.md), section 7.
+`make test` runs the two parts (each one can also be run alone):
+
+1. `make test-results`, **does it solve the exercise?** (`tests/results/`)
+   * `test_results.c`: the 8 permutations of `<ij|kl>`, HF and MP2 on small
+     systems computed by hand, and reading the integrals in pieces;
+   * `run_energies.sh`: the energies of the 6 molecules against
+     `reference.dat` (statement, `data/README.org` and a numpy calculation),
+     and a water file with every integral stored in another of its 8 forms.
+2. `make test-checks`, **does it refuse bad data?** (`tests/checks/`)
+   * `test_checks.c`: the Fock check finds wrong orbital energies, and a zero
+     MP2 denominator or a NaN gives a non-finite energy (that the program
+     refuses to print);
+   * `run_errors.sh`: broken copies of the water file (open shell, index out
+     of range, missing indices, no integrals, NaN, non-canonical orbitals)
+     must stop the program with exit code 1 and an error message.
+
+The modified `.h5` files are made by `python3 tests/make_test_files.py`.

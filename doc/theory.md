@@ -88,30 +88,40 @@ it is skipped before writing its 8 forms (72-89 % of the integrals here).
 
 ## 7. Validation
 
-* `tests/test_eri_symmetry.c`: builds a tensor with the 8-fold symmetry, keeps
-  one form per class, rebuilds it with `eri_all_permutations` and checks that
-  every element comes back exactly once with its value.
-* `tests/test_energy.c`: HF, MP2 and the Fock check on a 1+1 orbital system,
-  and MP2 on a 2+2 orbital system with $\langle ij|ab\rangle \neq
-  \langle ij|ba\rangle$, all computed by hand; and reading the integrals in
-  pieces of 1, 7 or 1000 gives the same blocks.
-* `tests/run_tests.sh`: energies of the 6 molecules against the statement
-  (water), `data/README.org` (tolerance one unit of the last digit, because
-  that table rounds or truncates) and $E_\text{MP2}$ to $10^{-9}$ from
-  `tests/reference_numpy.py`, an independent numpy program with the full
-  tensor. `tests/h2o_permuted.h5` stores every integral in another of its 8
-  forms and must give the same energies.
+The tests are in two parts (`make test-results`, `make test-checks`).
+
+**Part 1, does the program solve the exercise?** (`tests/results/`)
+
+* `test_results.c`: the 8 forms given by `eri_all_permutations` have the same
+  value for an integral with the 8-fold symmetry, and for 4 different indices
+  they are 8 different quartets (none is forgotten); HF and MP2 on a 1+1
+  orbital system and MP2 on a 2+2 orbital system with
+  $\langle ij|ab\rangle \neq \langle ij|ba\rangle$, computed by hand; reading
+  the integrals in pieces of 1, 7 or 1000 gives the same blocks.
+* `run_energies.sh`: energies of the 6 molecules against `reference.dat`: the
+  statement (water), `data/README.org` (tolerance one unit of the last digit,
+  because that table rounds or truncates) and $E_\text{MP2}$ to $10^{-9}$ from
+  `reference_numpy.py`, an independent numpy program with the full tensor.
+  `h2o_permuted.h5` stores every integral in another of its 8 forms and must
+  give the same energies.
+
+**Part 2, does the program refuse bad data?** (`tests/checks/`)
+
 * **Fock check**: the program computes
   $F_{pp} = h_{pp} + \sum_k (2\langle pk|pk\rangle - \langle pk|kp\rangle)$ and
   stops if $\max_p|F_{pp}-\epsilon_p| > 10^{-6}$ (the 6 files give
   $3\cdot10^{-13}$ to $3\cdot10^{-8}$). It is a necessary condition for Eq. (2)
   (only the diagonal of $F$ is checked); it also confirms the physicists'
   notation (chemists' notation would give errors of 5-12 hartree).
-* The program stops with exit code 1 and a message, instead of printing a
-  wrong number, for: an open-shell system; an integral index outside
+* **Denominators**: if a virtual energy equals an occupied one, a denominator
+  is zero and $E_\text{MP2}$ is infinite or NaN; the program checks that the
+  energies are finite before printing them.
+* `test_checks.c` tests these two checks on the 1+1 orbital system (right
+  energies, a wrong energy, a NaN, a zero denominator).
+* `run_errors.sh`: the program must stop with exit code 1 and a message for:
+  no argument; a missing file; an open-shell system; an integral index outside
   `[0, mo_num)`; a file with fewer integral indices than values (the index
   buffer is filled with -1 before each read, otherwise TREXIO would leave the
-  indices of the previous piece there); a file with no integrals; NaN
-  energies; non-canonical orbitals. `run_tests.sh` checks each case with a
-  broken copy of the water file (`tests/h2o_*.h5`, made by
-  `tests/make_broken_files.py`).
+  indices of the previous piece there); a file with no integrals; a NaN
+  energy; non-canonical orbitals. Each case is a broken copy of the water file
+  (`tests/checks/h2o_*.h5`, made by `tests/make_test_files.py`).

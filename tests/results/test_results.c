@@ -1,5 +1,8 @@
-// Tests for hf_energy, mp2_energy, fock_diagonal_max_error and the chunked
-// reading of the integrals (run from the root of the repository, it needs data/h2o.h5)
+// Part 1: does the program solve the exercise?
+//  - the 8 permutations of <ij|kl> used to read the file
+//  - HF and MP2 on small systems computed by hand
+//  - reading the integrals in pieces gives the same blocks
+// (run from the root of the repository: it needs data/h2o.h5)
 
 #include "energy.h"
 #include "eri.h"
@@ -24,13 +27,40 @@ static void check(int ok, const char *msg)
   }
 }
 
-// HF, MP2 and the Fock check on a 2-orbital system computed by hand
+// a fake integral with the 8-fold symmetry: it only depends on the unordered
+// pairs {p,r} and {q,s} (i<->k, j<->l) and is symmetric in the two pairs (r1<->r2)
+static double fake_integral(int p, int q, int r, int s)
+{
+  const int a = p * r + p + r, b = q * s + q + s;   // same value for (p,r) and (r,p)
+  return 1.0 / (1.0 + a + b) + 0.01 * a * b;
+}
+
+// the table of the statement: the 8 forms must have the same value, and for
+// 4 different indices they must be 8 different quartets (none forgotten)
+static void test_permutations(void)
+{
+  int32_t perm[8][4];
+  eri_all_permutations(0, 1, 2, 3, perm);
+
+  int same_value = 1, all_different = 1;
+  for (int k = 0; k < 8; ++k) {
+    if (fake_integral(perm[k][0], perm[k][1], perm[k][2], perm[k][3])
+        != fake_integral(0, 1, 2, 3)) {
+      same_value = 0;
+    }
+    for (int m = 0; m < k; ++m) {
+      if (memcmp(perm[k], perm[m], sizeof(perm[k])) == 0) all_different = 0;
+    }
+  }
+  check(same_value, "the 8 forms of <01|23> have the same value");
+  check(all_different, "the 8 forms of <01|23> are 8 different quartets");
+}
+
+// HF and MP2 on 1 occupied + 1 virtual orbital
 static void test_small_system(void)
 {
   // E_HF  = 0.1 + 2*(-1.0) + (2*0.5 - 0.5)               = -1.4
   // E_MP2 = 0.2*(2*0.2 - 0.2) / (-0.5 - 0.5 - 0.3 - 0.3) = -0.025
-  // F_00  = h_00 + 2<00|00> - <00|00> = -1.0 + 0.5       = -0.5 = e_0
-  // F_11  = h_11 + 2<10|10> - <10|01> = -0.2 + 0.6 - 0.1 =  0.3 = e_1
   double h[4] = {-1.0, 0.0, 0.0, -0.2};
   double e[2] = {-0.5, 0.3};
   // J[p][k] = <pk|pk>, K[p][k] = <pk|kp> (p = 0, 1 and k = 0), V = <ij|ab>
@@ -49,22 +79,11 @@ static void test_small_system(void)
 
   check(fabs(hf_energy(&sys, &eri) - (-1.4)) < 1e-12, "E_HF of the small system");
   check(fabs(mp2_energy(&sys, &eri) - (-0.025)) < 1e-12, "E_MP2 of the small system");
-  check(fock_diagonal_max_error(&sys, &eri) < 1e-12, "F_pp = e_p in the small system");
-
-  // non-canonical energies are detected
-  double e_wrong[2] = {-0.5, 0.4};
-  sys.mo_energy = e_wrong;
-  check(fabs(fock_diagonal_max_error(&sys, &eri) - 0.1) < 1e-12,
-        "|F_11 - e_1| = 0.1 is detected");
-  double e_nan[2] = {-0.5, (double) NAN};
-  sys.mo_energy = e_nan;
-  check(isinf(fock_diagonal_max_error(&sys, &eri)), "a NaN energy gives an infinite error");
 }
 
 // MP2 with 2 occupied and 2 virtual orbitals and <ij|ab> != <ij|ba>, so that a
-// swap of a and b in the formula of mp2_energy is detected.
-// V has the symmetry <ij|ab> = <ji|ba> (r1 <-> r2), which mp2_energy uses.
-// Reference: the 16 terms of Eq. (2) summed one by one (Python, double precision)
+// swap of a and b in mp2_energy is detected (reference: the 16 terms of Eq. 2
+// summed one by one in Python). V has the symmetry <ij|ab> = <ji|ba> (r1 <-> r2)
 static void test_two_virtuals(void)
 {
   double e[4] = {-1.0, -0.5, 0.3, 0.6};
@@ -111,13 +130,14 @@ static void test_chunks(void)
   system_close(file);
 }
 
-// runs the energy tests
+// runs the tests of part 1
 int main(void)
 {
+  test_permutations();
   test_small_system();
   test_two_virtuals();
   test_chunks();
 
-  printf("Energy unit tests: %d passed, %d failed\n", n_passed, n_failed);
+  printf("Part 1 unit tests (results): %d passed, %d failed\n", n_passed, n_failed);
   return n_failed == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
 }
